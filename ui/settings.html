@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AC Bug Tracker - Paramètres</title>
+<style>
+  body { margin: 0; background: #1e1e1e; color: #eee; font: 14px "Segoe UI", sans-serif; }
+  .panel { padding: 18px 22px; }
+  h2 { margin: 0 0 6px; font-weight: 600; font-size: 20px; }
+  h3 { margin: 18px 0 6px; font-size: 15px; font-weight: 600; }
+  .help { color: #aaa; font-size: 13px; margin: 4px 0; }
+  select { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #555; background: #111; color: #fff; font: inherit; margin: 8px 0; }
+  .preview { background: #000; border-radius: 8px; min-height: 180px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .preview img { width: 100%; display: none; }
+  .preview span { color: #777; font-size: 13px; }
+  .info { font-size: 13px; color: #aaa; margin: 6px 0 0; }
+  .info.good { color: #6fcf73; }
+  label.check { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; }
+  code { background: #111; padding: 2px 6px; border-radius: 4px; font-size: 12px; user-select: all; word-break: break-all; }
+  .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  button { padding: 7px 16px; border-radius: 6px; border: none; background: #444; color: #fff; font: inherit; cursor: pointer; }
+  button.primary { background: #2e7d32; }
+  button:hover { filter: brightness(1.15); }
+</style>
+</head>
+<body>
+<div class="panel">
+  <h2>Paramètres</h2>
+  <h3>Caméra</h3>
+  <p class="help">Démarre la caméra virtuelle dans OBS, puis choisis-la ci-dessous. L'aperçu doit montrer ton jeu.</p>
+  <select id="cam"></select>
+  <div class="preview"><img id="img" alt=""><span id="msg">Aucune image</span></div>
+  <p id="info" class="info"></p>
+  <p class="help">Astuce : attrape un insecte ou parle à un habitant pour vérifier que la bulle est bien encadrée en vert.</p>
+
+  <h3>Démarrage</h3>
+  <label class="check"><input type="checkbox" id="autostart"> Lancer AC Bug Tracker avec Windows</label>
+
+  <h3>Tracker dans OBS</h3>
+  <p class="help">Ajoute une source <b>Navigateur</b>, coche <b>Fichier local</b> et choisis ce fichier :</p>
+  <code id="trackerPath"></code>
+
+  <div class="buttons">
+    <button id="cancel">Annuler</button>
+    <button id="save" class="primary">Valider</button>
+  </div>
+</div>
+<script>
+let api, timer = null;
+const $ = id => document.getElementById(id);
+
+async function refreshPreview() {
+  const p = await api.get_preview();
+  if (p && p.img) {
+    $("img").src = p.img; $("img").style.display = "block"; $("msg").style.display = "none";
+    $("info").textContent = `${p.size}  •  bulle : ${p.bubble ? "détectée" : "non"}`;
+    $("info").classList.toggle("good", p.bubble);
+  } else {
+    $("img").style.display = "none"; $("msg").style.display = "block";
+    $("info").textContent = "En attente d'images... (caméra virtuelle démarrée dans OBS ?)";
+    $("info").classList.remove("good");
+  }
+}
+
+async function openSetup() {
+  const cams = await api.list_cameras();
+  const s = await api.get_settings();
+  const sel = $("cam");
+  sel.innerHTML = "";
+  if (!cams.length) [0, 1, 2].forEach(i => cams.push({ index: i, name: "Caméra " + i }));
+  cams.forEach(c => {
+    const o = document.createElement("option");
+    o.value = c.index; o.textContent = `${c.index} : ${c.name}`; o.dataset.name = c.name;
+    sel.appendChild(o);
+  });
+  const pick = cams.find(c => c.name === s.camera_name) || cams.find(c => /obs/i.test(c.name)) || cams[0];
+  sel.value = String(pick.index);
+  $("cancel").style.display = s.camera_index === undefined ? "none" : "";
+  $("autostart").checked = await api.get_autostart();
+  $("trackerPath").textContent = await api.tracker_path();
+  await api.preview_camera(parseInt(sel.value));
+  clearInterval(timer);
+  timer = setInterval(refreshPreview, 150);
+}
+window.openSetup = openSetup;
+
+window.addEventListener("pywebviewready", () => {
+  api = window.pywebview.api;
+  $("cam").addEventListener("change", () => api.preview_camera(parseInt($("cam").value)));
+  $("autostart").addEventListener("change", () => api.set_autostart($("autostart").checked));
+  $("save").addEventListener("click", async () => {
+    clearInterval(timer);
+    const o = $("cam").options[$("cam").selectedIndex];
+    await api.save_camera(parseInt($("cam").value), o.dataset.name || o.textContent);
+    api.hide_settings();
+  });
+  $("cancel").addEventListener("click", () => { clearInterval(timer); api.hide_settings(); });
+  openSetup();
+});
+</script>
+</body>
+</html>

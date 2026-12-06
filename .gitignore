@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+settings.json
+debug/
+webdata/
+*.log
+build/
+dist/
+*.spec
