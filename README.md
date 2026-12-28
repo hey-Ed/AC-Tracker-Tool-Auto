@@ -200,7 +200,7 @@ For developers, or if you prefer not to use the `.exe`:
 
    The first launch installs the dependencies (about a minute).
 
-To build the `.exe` files yourself: double-click **`build.bat`** (apps end up in `dist\`). Releases are built automatically by GitHub Actions when a version tag is pushed.
+To build the `.exe` files yourself: double-click **`build.bat`** (apps end up in `dist\`). When a release is published on GitHub, both versions are built and attached to it automatically (GitHub Actions).
 
 ---
 

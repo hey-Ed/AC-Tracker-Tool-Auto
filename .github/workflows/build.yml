@@ -1,10 +1,11 @@
 name: Build release
 
-# Builds both versions on Windows and attaches them to a GitHub release (as a draft).
-# Triggered by pushing a tag like "v1.0.0", or manually from the Actions tab.
+# Builds both versions on Windows.
+# - When a release is published on GitHub: the two zips are attached to it automatically.
+# - Manually from the Actions tab ("Run workflow"): test build, zips available as artifacts.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -43,7 +44,7 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          $v = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
+          $v = if ("${{ github.event_name }}" -eq "release") { "${{ github.event.release.tag_name }}" } else { "dev" }
           Compress-Archive -Path "dist/AC Bug Tracker" -DestinationPath "AC-Bug-Tracker-$v.zip"
           Compress-Archive -Path "dist/AC Bug Tracker OBS" -DestinationPath "AC-Bug-Tracker-OBS-$v.zip"
 
@@ -53,9 +54,9 @@ jobs:
           name: AC-Bug-Tracker-builds
           path: "*.zip"
 
-      - name: Create draft release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          files: "*.zip"
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" (Get-ChildItem *.zip).FullName --clobber
