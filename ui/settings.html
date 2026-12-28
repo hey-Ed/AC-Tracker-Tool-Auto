@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>AC Bug Tracker - Paramètres</title>
+<title>AC Bug Tracker - Settings</title>
 <style>
   body { margin: 0; background: #1e1e1e; color: #eee; font: 14px "Segoe UI", sans-serif; }
   .panel { padding: 18px 22px; }
@@ -21,28 +21,29 @@
   button { padding: 7px 16px; border-radius: 6px; border: none; background: #444; color: #fff; font: inherit; cursor: pointer; }
   button.primary { background: #2e7d32; }
   button:hover { filter: brightness(1.15); }
+  body:not(.mode-obs) .obs-only { display: none; }
 </style>
 </head>
 <body>
 <div class="panel">
-  <h2>Paramètres</h2>
-  <h3>Caméra</h3>
-  <p class="help">Démarre la caméra virtuelle dans OBS, puis choisis-la ci-dessous. L'aperçu doit montrer ton jeu.</p>
+  <h2>Settings</h2>
+  <h3>Camera</h3>
+  <p class="help">Start the Virtual Camera in OBS, then select it below. The preview should show your game.</p>
   <select id="cam"></select>
-  <div class="preview"><img id="img" alt=""><span id="msg">Aucune image</span></div>
+  <div class="preview"><img id="img" alt=""><span id="msg">No image</span></div>
   <p id="info" class="info"></p>
-  <p class="help">Astuce : attrape un insecte ou parle à un habitant pour vérifier que la bulle est bien encadrée en vert.</p>
+  <p class="help">Tip: catch a bug or talk to a villager to check that the bubble gets a green frame.</p>
 
-  <h3>Démarrage</h3>
-  <label class="check"><input type="checkbox" id="autostart"> Lancer AC Bug Tracker avec Windows</label>
+  <h3 class="obs-only">Startup</h3>
+  <label class="check obs-only"><input type="checkbox" id="autostart"> Start AC Bug Tracker with Windows</label>
 
-  <h3>Tracker dans OBS</h3>
-  <p class="help">Ajoute une source <b>Navigateur</b>, coche <b>Fichier local</b> et choisis ce fichier :</p>
-  <code id="trackerPath"></code>
+  <h3 class="obs-only">Tracker in OBS</h3>
+  <p class="help obs-only">Add a <b>Browser</b> source, tick <b>Local file</b> and select this file:</p>
+  <code id="trackerPath" class="obs-only"></code>
 
   <div class="buttons">
-    <button id="cancel">Annuler</button>
-    <button id="save" class="primary">Valider</button>
+    <button id="cancel">Cancel</button>
+    <button id="save" class="primary">OK</button>
   </div>
 </div>
 <script>
@@ -53,11 +54,11 @@ async function refreshPreview() {
   const p = await api.get_preview();
   if (p && p.img) {
     $("img").src = p.img; $("img").style.display = "block"; $("msg").style.display = "none";
-    $("info").textContent = `${p.size}  •  bulle : ${p.bubble ? "détectée" : "non"}`;
+    $("info").textContent = `${p.size}  •  bubble: ${p.bubble ? "detected" : "no"}`;
     $("info").classList.toggle("good", p.bubble);
   } else {
     $("img").style.display = "none"; $("msg").style.display = "block";
-    $("info").textContent = "En attente d'images... (caméra virtuelle démarrée dans OBS ?)";
+    $("info").textContent = "Waiting for images... (is the Virtual Camera started in OBS?)";
     $("info").classList.remove("good");
   }
 }
@@ -67,7 +68,7 @@ async function openSetup() {
   const s = await api.get_settings();
   const sel = $("cam");
   sel.innerHTML = "";
-  if (!cams.length) [0, 1, 2].forEach(i => cams.push({ index: i, name: "Caméra " + i }));
+  if (!cams.length) [0, 1, 2].forEach(i => cams.push({ index: i, name: "Camera " + i }));
   cams.forEach(c => {
     const o = document.createElement("option");
     o.value = c.index; o.textContent = `${c.index} : ${c.name}`; o.dataset.name = c.name;
@@ -76,6 +77,7 @@ async function openSetup() {
   const pick = cams.find(c => c.name === s.camera_name) || cams.find(c => /obs/i.test(c.name)) || cams[0];
   sel.value = String(pick.index);
   $("cancel").style.display = s.camera_index === undefined ? "none" : "";
+  if (await api.get_mode() === "obs") document.body.classList.add("mode-obs");
   $("autostart").checked = await api.get_autostart();
   $("trackerPath").textContent = await api.tracker_path();
   await api.preview_camera(parseInt(sel.value));

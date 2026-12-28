@@ -1,9 +1,0 @@
-{
-  "name": "Animal Crossing: City Folk - Japanese - Bugs",
-  "game": "cf",
-  "category": "bugs",
-  "language": "ja",
-  "version": "1.0",
-  "author": "heyEd__",
-  "description": "64 bug catch messages + common non-catch messages to ignore (axe broke, bee sting, full pockets, cockroaches, golden net...). Built from 2 full Golden Net runs, tested on 4 other runners' VODs."
-}

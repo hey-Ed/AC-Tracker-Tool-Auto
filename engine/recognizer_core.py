@@ -7,7 +7,7 @@ from pathlib import Path
 
 import cv2
 
-from .bug_engine import MIN_INK, decide, fingerprint, locate_bubble, quick_ink, split_key
+from .bug_engine import MIN_INK, decide, fingerprint, locate_bubble, quick_ink
 
 GAP_TOLERANCE = 6       # images sans bulle avant de clore l'épisode
 PAGE_DROP = 0.4         # texte effacé = nouvelle page
@@ -52,7 +52,7 @@ class Recognizer:
                 result = decide(label, score, margin)
                 self.on_log(f"[{fmt(when)}] ep{ep:03d} meilleur={label} {score:.2f} marge={margin:.2f} (2e: {second})")
                 if self.session:
-                    shown = split_key(label)[1] if label else "vide"
+                    shown = label or "vide"
                     name = f"ep{ep:03d}_{fmt(when).replace(':', '')}_{shown}_{score:.2f}.jpg"
                     ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
                     buf.tofile(str(self.session / name))

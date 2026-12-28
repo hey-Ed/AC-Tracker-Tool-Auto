@@ -15,7 +15,6 @@ nommés "<étiquette>__<n'importe quoi>.png". Une étiquette qui commence par
 "_" désigne un message à ignorer (hache cassée, piqûre, inventaire plein...).
 """
 
-import json
 from pathlib import Path
 
 import cv2
@@ -150,45 +149,25 @@ def similarity_small(fp_a, fp_b):
 
 # ─── Bibliothèque de références ───────────────────────────────────────────
 class ReferenceLibrary:
-    """Charge les empreintes de tous les packs trouvés.
+    """Empreintes de référence : images "<nom du tracker>__<n'importe quoi>.png".
+    Un nom qui commence par "_" désigne un message à ignorer (hache cassée, piqûre...)."""
 
-    Un pack = un dossier contenant pack.json (jeu, catégorie, langue...) et un
-    sous-dossier references/ d'images "<étiquette>__<n'importe quoi>.png".
-    En interne, chaque étiquette est préfixée par l'identifiant du pack
-    ("city-folk_ja_bugs::Moth") pour que deux jeux puissent avoir le même nom.
-    """
-
-    def __init__(self, packs_dirs):
-        if isinstance(packs_dirs, (str, Path)):
-            packs_dirs = [packs_dirs]
-        self.packs_dirs = [Path(d) for d in packs_dirs]
-        self.items = []  # (clé "pack::étiquette", empreinte, empreinte demi-résolution)
-        self.packs = {}  # identifiant -> contenu de pack.json
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.items = []  # (étiquette, empreinte, empreinte demi-résolution)
         self.reload()
 
     def reload(self):
-        self.items, self.packs = [], {}
-        for root in self.packs_dirs:
-            if not root.exists():
+        self.items = []
+        for p in sorted(self.folder.glob("*.png")):
+            label = p.stem.split("__")[0]
+            # np.fromfile + imdecode : cv2.imread ne gère pas tous les noms sous Windows
+            img = cv2.imdecode(np.fromfile(str(p), dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+            if img is None:
                 continue
-            for pack_dir in sorted(p for p in root.iterdir() if p.is_dir()):
-                if pack_dir.name in self.packs:
-                    continue  # même pack présent à deux endroits : on ne le charge qu'une fois
-                meta_file = pack_dir / "pack.json"
-                try:
-                    meta = json.loads(meta_file.read_text(encoding="utf-8")) if meta_file.exists() else {}
-                except Exception:
-                    meta = {}
-                self.packs[pack_dir.name] = meta
-                for p in sorted((pack_dir / "references").glob("*.png")):
-                    label = p.stem.split("__")[0]
-                    # np.fromfile + imdecode : cv2.imread ne gère pas tous les noms sous Windows
-                    img = cv2.imdecode(np.fromfile(str(p), dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
-                    if img is None:
-                        continue
-                    ref = img.astype(np.float32) / 255.0
-                    small = cv2.resize(ref, (FP_W // 2, FP_H // 2), interpolation=cv2.INTER_AREA)
-                    self.items.append((f"{pack_dir.name}::{label}", ref, small))
+            ref = img.astype(np.float32) / 255.0
+            small = cv2.resize(ref, (FP_W // 2, FP_H // 2), interpolation=cv2.INTER_AREA)
+            self.items.append((label, ref, small))
 
     @staticmethod
     def save(folder, label, fp, tag):
@@ -225,17 +204,9 @@ class ReferenceLibrary:
         return l1, s1, s1 - s2, l2
 
 
-def split_key(key):
-    """"city-folk_ja_bugs::Moth" -> ("city-folk_ja_bugs", "Moth")"""
-    if key and "::" in key:
-        pack, label = key.split("::", 1)
-        return pack, label
-    return "", key or ""
-
-
 def decide(label, score, margin):
     """Décision finale : nom de l'insecte à cocher, ou None."""
-    if label is None or split_key(label)[1].startswith("_"):
+    if label is None or label.startswith("_"):
         return None
     if score >= ACCEPT_SCORE and margin >= ACCEPT_MARGIN:
         return label

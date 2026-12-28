@@ -1,0 +1,61 @@
+name: Build release
+
+# Builds both versions on Windows and attaches them to a GitHub release (as a draft).
+# Triggered by pushing a tag like "v1.0.0", or manually from the Actions tab.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build both versions
+        shell: pwsh
+        run: |
+          $common = @(
+            "--noconfirm", "--clean", "--windowed", "--icon", "icon.ico",
+            "--add-data", "tracker;tracker", "--add-data", "ui;ui", "--add-data", "references;references",
+            "--collect-all", "webview", "--collect-submodules", "websockets",
+            "--hidden-import", "pygrabber.dshow_graph", "--hidden-import", "clr", "--hidden-import", "pystray._win32"
+          )
+          python -m PyInstaller @common --name "AC Bug Tracker" classic.py
+          python -m PyInstaller @common --name "AC Bug Tracker OBS" obs.py
+          foreach ($app in @("AC Bug Tracker", "AC Bug Tracker OBS")) {
+            Copy-Item -Recurse tracker "dist/$app/tracker"
+          }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
+          Compress-Archive -Path "dist/AC Bug Tracker" -DestinationPath "AC-Bug-Tracker-$v.zip"
+          Compress-Archive -Path "dist/AC Bug Tracker OBS" -DestinationPath "AC-Bug-Tracker-OBS-$v.zip"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AC-Bug-Tracker-builds
+          path: "*.zip"
+
+      - name: Create draft release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: "*.zip"

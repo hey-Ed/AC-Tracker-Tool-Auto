@@ -59,7 +59,7 @@
     function connect() {
         let ws;
         try { ws = new WebSocket(WS_URL); } catch (e) { setTimeout(connect, 3000); return; }
-        ws.onopen    = () => window.acSetBadge("Autocheck : connecté", "ok");
+        ws.onopen    = () => window.acSetBadge("Autocheck: connected", "ok");
         ws.onmessage = (ev) => {
             try {
                 const msg = JSON.parse(ev.data);
@@ -67,9 +67,9 @@
                 if (msg.type === "reset") resetRun();
             } catch (e) {}
         };
-        ws.onclose = () => { window.acSetBadge("Autocheck : en attente de l'outil", ""); setTimeout(connect, 3000); };
+        ws.onclose = () => { window.acSetBadge("Autocheck: waiting for AC Bug Tracker", ""); setTimeout(connect, 3000); };
     }
 
-    window.acSetBadge("Autocheck : en attente de l'outil", "");
+    window.acSetBadge("Autocheck: waiting for AC Bug Tracker", "");
     connect();
 })();
