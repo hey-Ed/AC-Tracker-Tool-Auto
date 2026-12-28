@@ -1,0 +1,7 @@
+opencv-python
+numpy
+pywebview
+pygrabber
+websockets
+pystray
+pillow

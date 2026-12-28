@@ -1,0 +1,15 @@
+/* Autocheck status badge (hidden in OBS) */
+#acBadge { position: fixed; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 6px;
+  font: 12px 'Fredoka', sans-serif; color: #fff; background: #555; opacity: .85; z-index: 9998; pointer-events: none; }
+#acBadge.ok { background: #2e7d32; }
+
+/* Settings button (classic version only) */
+#acSettingsBtn { position: fixed; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%;
+  border: none; background: #3a3a3a; color: #ddd; cursor: pointer; z-index: 9998;
+  display: flex; align-items: center; justify-content: center; padding: 0 !important; min-width: 0; }
+#acSettingsBtn svg { flex-shrink: 0; width: 20px; height: 20px; }
+#acSettingsBtn:hover { background: #4a4a4a; color: #fff; }
+
+/* Button and badge disappear when the mouse is not over the window (clean window capture) */
+#acSettingsBtn, #acBadge { transition: opacity .2s; }
+html:not(:hover) #acSettingsBtn, html:not(:hover) #acBadge { opacity: 0; }

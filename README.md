@@ -1,1 +1,221 @@
-# AC-Tracker-Tool-Auto
+# AC Bug Tracker
+
+**Automatic bug tracker for Animal Crossing: City Folk speedruns (Golden Net).**
+Catch a bug, and it gets checked on your tracker by itself. No more clicking during runs.
+
+> Supports **Animal Crossing: City Folk — Japanese version — Bugs**. Fish (Golden Rod) and other games of the series are planned.
+
+---
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Two versions](#two-versions)
+- [Download](#download)
+- [Before you start: OBS Virtual Camera](#before-you-start-obs-virtual-camera)
+- [Tutorial: Classic version](#tutorial-classic-version)
+- [Tutorial: OBS version](#tutorial-obs-version)
+- [Troubleshooting](#troubleshooting)
+- [Run from source](#run-from-source)
+- [Roadmap](#roadmap)
+- [Credits](#credits)
+
+---
+
+## How it works
+
+Every time you catch a bug, the game shows a yellow bubble with a message that is unique to that bug (「ヤママユガを 捕まえた！ 美しいのか コワイのか？」…).
+
+AC Bug Tracker watches your game through the **OBS Virtual Camera** and:
+
+1. finds the bubble thanks to its golden yellow border,
+2. takes a "fingerprint" of the text (only the dark text pixels: the background, lighting and your capture settings don't matter),
+3. compares it to the fingerprints of all 64 bug messages (image matching, no OCR: fast and reliable),
+4. checks the right box on the tracker.
+
+Messages that are not catches (axe broke, bee sting, full pockets, cockroaches, golden net…) are recognised too, and ignored.
+
+It has been tested on full runs with **no missed bug and no false positive**, and on VODs from several runners with different capture cards and layouts.
+
+The tool only *reads* the OBS Virtual Camera. It never touches your game, OBS or your capture card.
+
+---
+
+## Two versions
+
+| | **Classic** | **OBS** |
+|---|---|---|
+| What you see | A window with the tracker | Nothing: an icon next to the Windows clock |
+| Tracker on stream | Window capture in OBS, then crop | OBS Browser source (no window to keep open) |
+| Best for | Trying the tool, or if you want the tracker on your screen | Streaming with a clean setup |
+
+Both use the same recognition and the same tracker. Use **one at a time** (a second one closes itself).
+
+---
+
+## Download
+
+Go to the [**Releases**](../../releases) page and download the version you want:
+
+- `AC-Bug-Tracker-vX.X.X.zip` → **Classic** version
+- `AC-Bug-Tracker-OBS-vX.X.X.zip` → **OBS** version
+
+Unzip it anywhere (for example in `Documents`). Keep the whole folder together.
+
+> **Windows SmartScreen / antivirus warning:** the app is not signed, so Windows may show "Windows protected your PC". Click **More info → Run anyway**. You can also add the folder to your antivirus exclusions.
+
+---
+
+## Before you start: OBS Virtual Camera
+
+Both versions read your game from the **OBS Virtual Camera**.
+
+1. In OBS, make sure the scene that shows your game is active.
+2. In the **Controls** panel (bottom right), click **Start Virtual Camera**.
+
+Tips:
+- The Virtual Camera sends what OBS shows (your whole layout). That's fine: the tool finds the bubble wherever it is.
+- If you prefer, you can make the Virtual Camera output only your game: click the gear next to **Start Virtual Camera** and choose a **Source** or a dedicated **Scene**.
+- The Virtual Camera must be started **every time** you use the tool. To start it automatically, add `--startvirtualcam` at the end of the **Target** field of your OBS shortcut.
+
+---
+
+## Tutorial: Classic version
+
+### 1. First launch
+
+1. Start the OBS Virtual Camera (see above).
+2. Open the `AC Bug Tracker` folder and double-click **`AC Bug Tracker.exe`**.
+3. The tracker window opens, with the **Settings** window on top:
+   - select **OBS Virtual Camera** in the list (selected by default),
+   - check that the preview shows your game,
+   - catch a bug or talk to a villager: the bubble should get a **green frame**,
+   - click **OK**.
+4. The tracker opens on **City Folk — Bugs**. The badge at the bottom left says **Autocheck: connected**.
+
+That's it: play, and bugs get checked automatically.
+
+### 2. Everyday use
+
+1. Start the OBS Virtual Camera.
+2. Launch `AC Bug Tracker.exe`: it remembers your camera and starts right away.
+3. Use the tracker as usual: **Reset** between runs, click a box to fix it by hand if ever needed.
+
+To change the camera: **gear button** at the top right of the window.
+
+The gear button and the status badge disappear when your mouse is not over the window, so they won't show on stream.
+
+### 3. Show it on stream (optional)
+
+1. In OBS, add a **Window Capture** source and select the **AC Bug Tracker** window.
+2. Crop it (hold **Alt** while dragging the edges) to keep what you want, usually the counter and the grid.
+
+---
+
+## Tutorial: OBS version
+
+### 1. First launch
+
+1. Start the OBS Virtual Camera (see above).
+2. Open the `AC Bug Tracker OBS` folder and double-click **`AC Bug Tracker OBS.exe`**.
+3. The **Settings** window opens:
+   - select **OBS Virtual Camera** in the list,
+   - check the preview and the **green frame** around a bubble,
+   - (optional) tick **Start AC Bug Tracker with Windows**,
+   - note the **tracker file path** shown at the bottom,
+   - click **OK**.
+4. The window closes. The tool now runs in the background: look for its icon next to the Windows clock (it may be hidden behind the **^** arrow).
+
+### 2. Add the tracker to OBS
+
+1. In OBS, add a **Browser** source (name it e.g. *Bug Tracker*).
+2. Tick **Local file**, click **Browse** and select **`tracker\index.html`** inside the `AC Bug Tracker OBS` folder (the path shown in Settings).
+3. Set **Width** and **Height**, for example **800 × 1000**.
+4. Click **OK**, then crop the source (hold **Alt** while dragging the edges) to keep the counter and the grid.
+
+The tracker opens directly on **City Folk — Bugs** and checks boxes by itself.
+
+### 3. Everyday use
+
+1. Start OBS and the **Virtual Camera**.
+2. Make sure the tool is running (icon next to the clock). With **Start with Windows** enabled, it always is.
+3. Before a run, reset the tracker: right-click the icon → **Reset tracker**.
+
+**Tray icon menu** (right-click the icon):
+
+| Item | What it does |
+|---|---|
+| Settings | Camera, start with Windows, tracker path |
+| Reset tracker | Clears the tracker in OBS (no confirmation) |
+| Open tracker in browser | Opens the tracker in your browser too (it gets checked as well) |
+| Start with Windows | Launches the tool automatically when Windows starts |
+| Quit | Stops the tool |
+
+Hover the icon to see the status: *running (12/64)*, *no image (is the OBS Virtual Camera started?)*…
+
+To click a box by hand in OBS: right-click the Browser source → **Interact**.
+
+---
+
+## Troubleshooting
+
+**The preview shows no image**
+The OBS Virtual Camera is not started, or another camera is selected in Settings.
+
+**The preview shows my game, but bubbles get no green frame**
+Your bubble border may have unusual colours (very strong colour correction, wrong colour range). Open an issue with a screenshot of the full frame with a bubble.
+
+**A bug was not checked / a box was checked by mistake**
+Fix it by hand, then look in the `debug` folder next to the app: there is one image per bubble analysed, with its score. Open an issue with that image and the `app.log` file.
+
+**Classic version: the tracker lost my progress**
+Progress is saved in the `webdata` folder next to the app. Don't delete it between sessions.
+
+**OBS version: the tracker in OBS doesn't react**
+Check that the tool is running (icon next to the clock), then right-click the Browser source → **Refresh**.
+
+**The app doesn't start or closes immediately**
+If the tool is already running (window or icon), a second launch closes itself: this is normal. Otherwise, open an issue with `app.log` and `crash.log` (next to the app).
+
+**Files created next to the app**
+
+| File / folder | Content |
+|---|---|
+| `settings.json` | Your camera choice |
+| `debug\` | One image per analysed bubble, with the result |
+| `webdata\` | Tracker progress (Classic version) |
+| `app.log`, `crash.log` | Logs |
+
+---
+
+## Run from source
+
+For developers, or if you prefer not to use the `.exe`:
+
+1. Install **Python 3.10+** from https://www.python.org/downloads/ (tick **Add python.exe to PATH**).
+2. Download this repository (green **Code** button → **Download ZIP**) and unzip it.
+3. Double-click:
+   - **`Start AC Bug Tracker.bat`** for the Classic version,
+   - **`Start AC Bug Tracker OBS.bat`** for the OBS version.
+
+   The first launch installs the dependencies (about a minute).
+
+To build the `.exe` files yourself: double-click **`build.bat`** (apps end up in `dist\`). Releases are built automatically by GitHub Actions when a version tag is pushed.
+
+---
+
+## Roadmap
+
+- [x] City Folk — Japanese — Bugs
+- [x] Classic version and OBS version
+- [ ] City Folk — Fish (Golden Rod)
+- [ ] Other games of the series (Wild World, New Leaf, Dōbutsu no Mori+…)
+- [ ] Other languages
+
+---
+
+## Credits
+
+- Created by **heyEd__** — [Twitch](https://twitch.tv/heyEd__) · [X](https://x.com/heyed__) · [aidegare.fr](https://aidegare.fr)
+- Tracker: [Animal Crossing Trackers](https://github.com/hey-Ed/Animal-Crossing-Trackers)
+- Thanks to the City Folk Golden Net runners whose VODs helped test the tool on other setups.
