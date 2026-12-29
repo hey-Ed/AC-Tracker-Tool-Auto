@@ -227,7 +227,16 @@ class Api:
         self._mode = mode          # "classic" (fenêtre du tracker) ou "obs" (arrière-plan)
         self._window = None        # fenêtre Paramètres
         self._pipeline = Pipeline(on_catch=self._on_catch)
-        self._ws = Broadcaster()  # un tracker ouvert dans OBS reçoit aussi les prises
+        self._ws = Broadcaster(on_message=self._on_tracker_message)  # un tracker ouvert dans OBS reçoit aussi les prises
+
+    def _on_tracker_message(self, msg):
+        """Case cochée à la main dans le tracker : on la reporte aussi sur la Google Sheet."""
+        if msg.get("type") != "manual_check" or not isinstance(msg.get("name"), str):
+            return
+        url = load_settings().get("sheet_url")
+        if url:
+            log.info("Coche manuelle : %s", msg["name"])
+            threading.Thread(target=send_to_sheet, args=(url, msg["name"][:60]), daemon=True).start()
 
     def _on_catch(self, name, score):
         log.info("PRISE : %s (%.2f)", name, score)
