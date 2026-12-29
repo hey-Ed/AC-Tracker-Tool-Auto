@@ -6,6 +6,7 @@ tourne en arrière-plan ; le bouton roue dentée ouvre les Paramètres (caméra)
 Pour l'afficher sur un stream : capture de fenêtre dans OBS, puis rognage.
 """
 
+import core
 from core import HOME, RES, TRACKER_DIR, Api, already_running, load_settings, log
 
 
@@ -52,6 +53,7 @@ def main():
     # private_mode=False : la progression du tracker (localStorage) est conservée entre les lancements
     webview.start(on_started, private_mode=False, storage_path=str(storage))
     api._pipeline.close()
+    core.wait_sheet_sends()
 
 
 if __name__ == "__main__":

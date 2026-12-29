@@ -113,6 +113,25 @@ def send_to_sheet(url, name):
         time.sleep(2)
 
 
+_sheet_threads = set()
+
+
+def start_sheet_send(url, name):
+    """Envoie la prise à la feuille en arrière-plan (sans bloquer la reconnaissance)."""
+    t = threading.Thread(target=send_to_sheet, args=(url, name), daemon=True)
+    _sheet_threads.add(t)
+    t.start()
+
+
+def wait_sheet_sends(timeout=20):
+    """À la fermeture : laisse finir les envois en cours (sinon la dernière prise serait perdue)."""
+    end = time.time() + timeout
+    for t in list(_sheet_threads):
+        t.join(max(0, end - time.time()))
+        if t.is_alive():
+            log.warning("Google Sheet : envoi encore en cours à la fermeture")
+
+
 def list_cameras():
     try:
         from pygrabber.dshow_graph import FilterGraph
@@ -236,14 +255,14 @@ class Api:
         url = load_settings().get("sheet_url")
         if url:
             log.info("Coche manuelle : %s", msg["name"])
-            threading.Thread(target=send_to_sheet, args=(url, msg["name"][:60]), daemon=True).start()
+            start_sheet_send(url, msg["name"][:60])
 
     def _on_catch(self, name, score):
         log.info("PRISE : %s (%.2f)", name, score)
         self._ws.send({"type": "creature_caught", "name": name, "game": "cf", "category": "bugs"})
         url = load_settings().get("sheet_url")
         if url:
-            threading.Thread(target=send_to_sheet, args=(url, name), daemon=True).start()
+            start_sheet_send(url, name)
 
     def list_cameras(self):
         return [{"index": i, "name": n} for i, n in enumerate(list_cameras())]

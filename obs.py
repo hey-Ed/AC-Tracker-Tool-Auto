@@ -11,6 +11,7 @@ import os
 import threading
 import time
 
+import core
 from core import RES, Api, autostart_get, autostart_set, already_running, load_settings, log
 
 
@@ -105,6 +106,7 @@ def main():
 
     webview.start(on_started)
     api._pipeline.close()
+    core.wait_sheet_sends()
 
 
 if __name__ == "__main__":

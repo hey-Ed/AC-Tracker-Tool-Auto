@@ -212,7 +212,7 @@ To click a box by hand in OBS: right-click the Browser source → **Interact**.
 
 ## Optional: check your own Google Sheet
 
-Already using your own checklist in Google Sheets (Lemons' template, a race sheet, your own layout)? AC Bug Tracker can check its boxes too, at the same time as the tracker. Works with both versions.
+Already using your own checklist in Google Sheets? AC Bug Tracker can check its boxes too, at the same time as the tracker. Works with both versions.
 
 - **Any layout, any language:** English, Japanese, short names and nicknames ("Red guy", "Long Loc.", "Flea ;_;"…), names in any order, icons next to the names, several lists on one tab.
 - **Safe:** nothing is checked until you have reviewed and validated the link between each bug and its checkbox. The tool only ever **checks** boxes, never unchecks them.
