@@ -13,7 +13,7 @@
  * in Setup, and ignores anything else.
  */
 
-const VERSION = "1.1";
+const VERSION = "1.2";
 const ICON_BASE = "https://raw.githubusercontent.com/hey-Ed/AC-Tracker-Tool-Auto/main/tracker/icons/cf/bugs/";
 const PROP_DRAFT = "acbt_draft";       // associations being set up
 const PROP_FINAL = "acbt_validated";   // associations used during runs
@@ -162,7 +162,8 @@ function matchText_(text, index) {
 /** Text written next to the checkbox at (r, c): same row, a few cells to the right, else to the left. */
 function labelFor_(values, checks, r, c) {
   const row = values[r] || [];
-  const isText = v => v !== "" && v !== null && typeof v !== "boolean";
+  // only real text counts: in-cell images (CellImage), numbers, dates and empty cells are skipped
+  const isText = v => typeof v === "string" && v.trim() !== "" && !/^[\d\s.#]+$/.test(v);
   for (let dc = 1; dc <= 3; dc++) {
     if (checks[r] && checks[r][c + dc]) break;          // next checkbox reached
     if (isText(row[c + dc])) return String(row[c + dc]);
