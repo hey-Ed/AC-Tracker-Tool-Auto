@@ -3,7 +3,9 @@
 **Automatic bug tracker for Animal Crossing: City Folk speedruns (Golden Net).**
 Catch a bug, and it gets checked on your tracker by itself. No more clicking during runs.
 
-> Supports **Animal Crossing: City Folk — Japanese version — Bugs**. Fish (Golden Rod) and other games of the series are planned.
+> [!IMPORTANT]
+> **For now, automatic detection only works for Animal Crossing: City Folk — Japanese version — Bugs (Golden Net).**
+> The tracker included with the tool is therefore limited to *City Folk — Bugs*. Fish (Golden Rod) and the other games of the series will be added one by one, as their automatic detection gets supported.
 
 ---
 
@@ -50,6 +52,9 @@ The tool only *reads* the OBS Virtual Camera. It never touches your game, OBS or
 | Best for | Trying the tool, or if you want the tracker on your screen | Streaming with a clean setup |
 
 Both use the same recognition and the same tracker. Use **one at a time** (a second one closes itself).
+
+> [!TIP]
+> **For your first run, use the Classic version.** The tracker is right in front of you, so you can see each bug get checked, and simply click an icon by hand if a detection ever goes wrong. Once you trust the tool, switch to the OBS version for a cleaner setup.
 
 ---
 
@@ -131,7 +136,10 @@ The gear button and the status badge disappear when your mouse is not over the w
 1. In OBS, add a **Browser** source (name it e.g. *Bug Tracker*).
 2. Tick **Local file**, click **Browse** and select **`tracker\index.html`** inside the `AC Bug Tracker OBS` folder (the path shown in Settings).
 3. Set **Width** and **Height**, for example **800 × 1000**.
-4. Click **OK**, then crop the source (hold **Alt** while dragging the edges) to keep the counter and the grid.
+4. **Background:** by default, OBS makes the background of every Browser source **transparent** (the line `body { background-color: rgba(0, 0, 0, 0); ... }` in the **Custom CSS** field, at the bottom of the source properties).
+   - To get the tracker's normal dark background, **empty the Custom CSS field**.
+   - To have the icons float directly over your layout, leave it as it is.
+5. Click **OK**, then crop the source (hold **Alt** while dragging the edges) to keep the counter and the grid.
 
 The tracker opens directly on **City Folk — Bugs** and checks boxes by itself.
 
@@ -171,6 +179,9 @@ Fix it by hand, then look in the `debug` folder next to the app: there is one im
 **Classic version: the tracker lost my progress**
 Progress is saved in the `webdata` folder next to the app. Don't delete it between sessions.
 
+**OBS version: the tracker background is transparent**
+That's OBS's default for Browser sources: empty the **Custom CSS** field in the source properties (see [Add the tracker to OBS](#2-add-the-tracker-to-obs)).
+
 **OBS version: the tracker in OBS doesn't react**
 Check that the tool is running (icon next to the clock), then right-click the Browser source → **Refresh**.
 
@@ -206,7 +217,7 @@ To build the `.exe` files yourself: double-click **`build.bat`** (apps end up in
 
 ## Roadmap
 
-- [x] City Folk — Japanese — Bugs
+- [x] City Folk — Japanese — Bugs (the only one detected automatically for now)
 - [x] Classic version and OBS version
 - [ ] City Folk — Fish (Golden Rod)
 - [ ] Other games of the series (Wild World, New Leaf, Dōbutsu no Mori+…)
