@@ -78,7 +78,7 @@ def main():
     api = Api("obs")
     first_run = "camera_index" not in load_settings()
     window = webview.create_window("AC Bug Tracker - Settings", str(RES / "ui" / "settings.html"),
-                                   js_api=api, width=560, height=740, resizable=True,
+                                   js_api=api, width=560, height=880, resizable=True,
                                    hidden=not first_run)
     api._window = window
     state = {"quitting": False}

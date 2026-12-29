@@ -20,7 +20,7 @@ def main():
     tracker = webview.create_window("AC Bug Tracker", str(TRACKER_DIR / "index.html"),
                                     js_api=api, width=820, height=1000, min_size=(500, 600))
     settings = webview.create_window("AC Bug Tracker - Settings", str(RES / "ui" / "settings.html"),
-                                     js_api=api, width=560, height=540, resizable=True,
+                                     js_api=api, width=560, height=700, resizable=True,
                                      hidden=not first_run, on_top=True)
     api._window = settings
     state = {"quitting": False}

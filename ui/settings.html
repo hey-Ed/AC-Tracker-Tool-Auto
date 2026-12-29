@@ -22,6 +22,10 @@
   button.primary { background: #2e7d32; }
   button:hover { filter: brightness(1.15); }
   body:not(.mode-obs) .obs-only { display: none; }
+  input[type=text] { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #555; background: #111; color: #fff; font: 12px Consolas, monospace; margin: 6px 0; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row .info { margin: 0; }
+  .info.bad { color: #ef8a80; }
 </style>
 </head>
 <body>
@@ -33,6 +37,11 @@
   <div class="preview"><img id="img" alt=""><span id="msg">No image</span></div>
   <p id="info" class="info"></p>
   <p class="help">Tip: catch a bug or talk to a villager to check that the bubble gets a green frame.</p>
+
+  <h3>Google Sheet <span class="help">(optional)</span></h3>
+  <p class="help">To also check the boxes of your own Google Sheet, paste the Web app address of the AC Bug Tracker script installed in your sheet (see the README).</p>
+  <input type="text" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec" spellcheck="false">
+  <div class="row"><button id="sheetTest">Test</button><span id="sheetInfo" class="info"></span></div>
 
   <h3 class="obs-only">Startup</h3>
   <label class="check obs-only"><input type="checkbox" id="autostart"> Start AC Bug Tracker with Windows</label>
@@ -80,6 +89,8 @@ async function openSetup() {
   if (await api.get_mode() === "obs") document.body.classList.add("mode-obs");
   $("autostart").checked = await api.get_autostart();
   $("trackerPath").textContent = await api.tracker_path();
+  $("sheetUrl").value = await api.get_sheet_url();
+  $("sheetInfo").textContent = ""; $("sheetInfo").className = "info";
   await api.preview_camera(parseInt(sel.value));
   clearInterval(timer);
   timer = setInterval(refreshPreview, 150);
@@ -90,8 +101,22 @@ window.addEventListener("pywebviewready", () => {
   api = window.pywebview.api;
   $("cam").addEventListener("change", () => api.preview_camera(parseInt($("cam").value)));
   $("autostart").addEventListener("change", () => api.set_autostart($("autostart").checked));
+  $("sheetTest").addEventListener("click", async () => {
+    const info = $("sheetInfo");
+    info.className = "info"; info.textContent = "Testing...";
+    const r = await api.test_sheet($("sheetUrl").value);
+    const msg = {
+      bad_url: "This is not a Google Apps Script address.",
+      not_a_web_app: "No answer from the script: check that it is deployed as a Web app with access \"Anyone\".",
+      network: "Could not reach the address.",
+    };
+    if (r.ok && r.validated) { info.className = "info good"; info.textContent = "Connected to \"" + r.spreadsheet + "\", tab \"" + r.sheet + "\" (" + r.linked + "/64 bugs linked)."; }
+    else if (r.ok) { info.className = "info bad"; info.textContent = "Connected to \"" + r.spreadsheet + "\", but the setup is not validated yet (menu AC Bug Tracker > Setup in your sheet)."; }
+    else { info.className = "info bad"; info.textContent = msg[r.reason] || ("Error: " + r.reason); }
+  });
   $("save").addEventListener("click", async () => {
     clearInterval(timer);
+    await api.set_sheet_url($("sheetUrl").value);
     const o = $("cam").options[$("cam").selectedIndex];
     await api.save_camera(parseInt($("cam").value), o.dataset.name || o.textContent);
     api.hide_settings();

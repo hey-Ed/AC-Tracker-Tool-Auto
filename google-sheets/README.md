@@ -1,0 +1,49 @@
+# Google Sheets connector (beta)
+
+Lets AC Bug Tracker check the boxes of **your own Google Sheet** when you catch a bug, so you can keep the checklist you already use (any layout, any language, any nicknames).
+
+It works with any sheet that uses real **checkboxes** (cells that are TRUE / FALSE).
+
+## 1. Install the script in your sheet (once)
+
+1. Open your sheet, then **Extensions → Apps Script**.
+2. Delete what's in the editor, paste the whole content of [`Code.gs`](Code.gs), then click **Save**.
+3. Click **Deploy → New deployment**.
+   - Click the gear next to *Select type* and choose **Web app**.
+   - *Execute as*: **Me**. *Who has access*: **Anyone**.
+   - Click **Deploy**, then **Authorize access** and accept (Google warns that the app is not verified: it's your own script, click **Advanced → Go to … (unsafe)**).
+4. Copy the **Web app URL** (it ends with `/exec`).
+
+> Keep this address private: anyone who has it could check boxes in your sheet (and nothing else).
+
+## 2. Link each bug to its checkbox (once)
+
+1. Reload your sheet: a new **AC Bug Tracker** menu appears. Open **AC Bug Tracker → Setup**.
+2. Go to the tab you use for City Folk bugs, and click **Auto-detect on this tab**.
+   The script reads the name written next to each checkbox (English, Japanese, common short names and nicknames):
+
+   | Colour | Meaning | What to do |
+   |---|---|---|
+   | Green — OK | Official name found | Nothing |
+   | Orange — to check | Short name or nickname | Click **Show** to see the box, then **Confirm** (or **Confirm all orange**) |
+   | Red — ambiguous | The text could be several bugs | Fix it by hand (below) |
+   | Grey — not linked | Nothing recognised (custom names, icons only…) | Fix it by hand (below) |
+
+3. **To link a bug by hand:** select its checkbox in the sheet (Ctrl+click to select several, e.g. if your sheet has two lists), then click **Link selected box(es)** next to the bug.
+4. **Shortcut:** if your list is in the game's order, select all 64 checkboxes and click **Column by column** or **Row by row**. Lines whose name doesn't match the expected bug are shown in red.
+5. When every bug is green, click **Validate setup**. Until then, nothing is ever checked.
+
+## 3. Connect AC Bug Tracker
+
+1. In AC Bug Tracker, open **Settings**.
+2. Paste the Web app URL in **Google Sheet**, click **Test**: it should say *Connected to "…", tab "…" (64/64 bugs linked)*.
+3. Click **OK**.
+
+From now on, every catch checks the box in your sheet (about 1–2 seconds later), in addition to the tracker.
+
+## Good to know
+
+- The script only **checks** boxes, never unchecks them. Reset your sheet as usual between runs.
+- A bug linked to two boxes (two lists in the same tab) checks both.
+- **AC Bug Tracker → Connection status** shows the last catches received, which helps if a box doesn't get checked.
+- If you edit `Code.gs` later, use **Deploy → Manage deployments → Edit → New version**, so the same URL keeps working.
