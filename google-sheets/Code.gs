@@ -13,7 +13,7 @@
  * in Setup, and ignores anything else.
  */
 
-const VERSION = "1.2";
+const VERSION = "1.3";
 const ICON_BASE = "https://raw.githubusercontent.com/hey-Ed/AC-Tracker-Tool-Auto/main/tracker/icons/cf/bugs/";
 const PROP_DRAFT = "acbt_draft";       // associations being set up
 const PROP_FINAL = "acbt_validated";   // associations used during runs
@@ -31,7 +31,7 @@ const BUGS = [
   {"en": "Birdwing", "ja": "アレクサンドラアゲハ", "icon": "Birdwing_CF_Icon.png", "aliases": ["alexandra", "alexandra birdwing", "queen alexandra"]},
   {"en": "Moth", "ja": "ガ", "icon": "Moth_CF_Icon.png", "aliases": []},
   {"en": "Oak silk moth", "ja": "ヤママユガ", "icon": "Oak_Silk_Moth_CF_Icon.png", "aliases": ["oak silk", "oak"]},
-  {"en": "Honeybee", "ja": "ミツバチ", "icon": "Honeybee_CF_Icon.png", "aliases": ["honey bee"]},
+  {"en": "Honeybee", "ja": "ミツバチ", "icon": "Honeybee_CF_Icon.png", "aliases": ["honey bee", "honey"]},
   {"en": "Bee", "ja": "ハチ", "icon": "Bee_CF_Icon.png", "aliases": ["wasp", "wasps"]},
   {"en": "Long locust", "ja": "ショウリョウバッタ", "icon": "Long_Locust_CF_Icon.png", "aliases": ["long", "long guy"]},
   {"en": "Migratory locust", "ja": "トノサマバッタ", "icon": "Migratory_Locust_CF_Icon.png", "aliases": ["migratory"]},
@@ -45,21 +45,21 @@ const BUGS = [
   {"en": "Red dragonfly", "ja": "アキアカネ", "icon": "Red_Dragonfly_CF_Icon.png", "aliases": ["red", "red guy", "red dfly"]},
   {"en": "Darner dragonfly", "ja": "ギンヤンマ", "icon": "Darner_Dragonfly_CF_Icon.png", "aliases": ["darner", "darn"]},
   {"en": "Banded dragonfly", "ja": "オニヤンマ", "icon": "Banded_Dragonfly_CF_Icon.png", "aliases": ["banded"]},
-  {"en": "Giant Petaltail", "ja": "テイオウムカシヤンマ", "icon": "Giant_Petaltail_CF_Icon.png", "aliases": ["petaltail", "petal", "petailtail", "giant petal"]},
+  {"en": "Giant Petaltail", "ja": "テイオウムカシヤンマ", "icon": "Giant_Petaltail_CF_Icon.png", "aliases": ["petaltail", "petal", "petailtail", "giant petal", "giant"]},
   {"en": "Ant", "ja": "アリ", "icon": "Ant_CF_Icon.png", "aliases": []},
-  {"en": "Pondskater", "ja": "アメンボ", "icon": "Pondskater_CF_Icon.png", "aliases": ["pond skater", "skating", "skater", "amenbo"]},
+  {"en": "Pondskater", "ja": "アメンボ", "icon": "Pondskater_CF_Icon.png", "aliases": ["pond skater", "skating", "skater", "amenbo", "pond", "pondskate"]},
   {"en": "Diving beetle", "ja": "ゲンゴロウ", "icon": "Diving_Beetle_CF_Icon.png", "aliases": ["diving"]},
   {"en": "Snail", "ja": "カタツムリ", "icon": "Snail_CF_Icon.png", "aliases": []},
   {"en": "Cricket", "ja": "コオロギ", "icon": "Cricket_CF_Icon.png", "aliases": []},
   {"en": "Bell cricket", "ja": "スズムシ", "icon": "Bell_Cricket_CF_Icon.png", "aliases": ["bell"]},
-  {"en": "Grasshopper", "ja": "キリギリス", "icon": "Grasshopper_CF_Icon.png", "aliases": ["grass", "grass guy"]},
+  {"en": "Grasshopper", "ja": "キリギリス", "icon": "Grasshopper_CF_Icon.png", "aliases": ["grass", "grass guy", "grasshop"]},
   {"en": "Mole cricket", "ja": "オケラ", "icon": "Mole_Cricket_CF_Icon.png", "aliases": ["mole"]},
   {"en": "Walking leaf", "ja": "コノハムシ", "icon": "Walking_Leaf_CF_Icon.png", "aliases": ["leaf", "walking"]},
   {"en": "Walkingstick", "ja": "ナナフシ", "icon": "Walkingstick_CF_Icon.png", "aliases": ["stick", "walking stick", "walking"]},
   {"en": "Bagworm", "ja": "ミノムシ", "icon": "Bagworm_CF_Icon.png", "aliases": ["bag"]},
   {"en": "Ladybug", "ja": "テントウムシ", "icon": "Ladybug_CF_Icon.png", "aliases": ["ladybird"]},
   {"en": "Violin beetle", "ja": "バイオリンムシ", "icon": "Violin_Beetle_CF_Icon.png", "aliases": ["violin"]},
-  {"en": "Longhorn beetle", "ja": "カミキリムシ", "icon": "Longhorn_Beetle_CF_Icon.png", "aliases": ["longhorn"]},
+  {"en": "Longhorn beetle", "ja": "カミキリムシ", "icon": "Longhorn_Beetle_CF_Icon.png", "aliases": ["longhorn", "long"]},
   {"en": "Dung beetle", "ja": "フンコロガシ", "icon": "Dung_Beetle_CF_Icon.png", "aliases": ["dung"]},
   {"en": "Firefly", "ja": "ホタル", "icon": "Firefly_CF_Icon.png", "aliases": []},
   {"en": "Fruit beetle", "ja": "コガネムシ", "icon": "Fruit_Beetle_CF_Icon.png", "aliases": ["fruit"]},
@@ -183,11 +183,34 @@ function labelFor_(values, checks, r, c) {
 function detect_(values, checks) {
   const index = buildIndex_();
   const byBug = {}, unknown = [];
+  // 1st pass: what each checkbox could be
+  const cand = {};
+  for (let r = 0; r < checks.length; r++)
+    for (let c = 0; c < (checks[r] || []).length; c++)
+      if (checks[r][c]) { const text = labelFor_(values, checks, r, c); cand[r + "," + c] = { text, found: matchText_(text, index) }; }
+  // 2nd pass: a name that fits several bugs ("Giant", "Walking") is settled by its neighbours,
+  // when the box above/below (or left/right) is the bug just before/after it in the game
+  const order = {}; BUGS.forEach((b, i) => order[b.en] = i);
+  const sure1 = (r, c) => { const x = cand[r + "," + c]; return x && x.found.length === 1 ? order[x.found[0].en] : null; };
+  const near = (r, c) => {
+    const out = [sure1(r - 1, c), sure1(r + 1, c)];
+    for (let dc = 1; dc <= 4; dc++) { const l = sure1(r, c - dc); if (l !== null) { out.push(l); break; } }
+    for (let dc = 1; dc <= 4; dc++) { const n = sure1(r, c + dc); if (n !== null) { out.push(n); break; } }
+    return out.filter(v => v !== null);
+  };
+  Object.keys(cand).forEach(key => {
+    const x = cand[key]; if (x.found.length < 2) return;
+    const [r, c] = key.split(",").map(Number), nb = near(r, c);
+    const scored = x.found.map(f => ({ f, s: nb.filter(i => Math.abs(i - order[f.en]) === 1).length }));
+    const best = Math.max.apply(null, scored.map(y => y.s));
+    const top = scored.filter(y => y.s === best);
+    if (best > 0 && top.length === 1) x.found = [{ en: top[0].f.en, level: "check" }];
+  });
   for (let r = 0; r < checks.length; r++) {
     for (let c = 0; c < (checks[r] || []).length; c++) {
       if (!checks[r][c]) continue;
-      const text = labelFor_(values, checks, r, c);
-      const found = matchText_(text, index);
+      const text = cand[r + "," + c].text;
+      const found = cand[r + "," + c].found;
       if (found.length === 1) {
         (byBug[found[0].en] = byBug[found[0].en] || []).push({ r, c, text, level: found[0].level });
       } else if (found.length > 1) {
