@@ -4,7 +4,9 @@
  * Lets AC Bug Tracker check the boxes of YOUR OWN Google Sheet when you catch a bug.
  *
  * Install (once):
- *   1. In your sheet: Extensions > Apps Script. Delete everything, paste this whole file, save.
+ *   1. In your sheet: Extensions > Apps Script. Add a new script file (+ > Script), name it
+ *      "ACBugTracker", replace its content with this whole file, save. Don't touch the other files:
+ *      everything here is prefixed "acbt" and adds its menu without replacing your own scripts.
  *   2. Deploy > New deployment > type "Web app" > Execute as: Me, Who has access: Anyone > Deploy.
  *      Authorise, then copy the Web app URL into AC Bug Tracker's Settings.
  *   3. Reload your sheet, then use the "AC Bug Tracker" menu > Setup to link each bug to its checkbox.
@@ -13,13 +15,13 @@
  * in Setup, and ignores anything else.
  */
 
-const VERSION = "1.3";
-const ICON_BASE = "https://raw.githubusercontent.com/hey-Ed/AC-Tracker-Tool-Auto/main/tracker/icons/cf/bugs/";
-const PROP_DRAFT = "acbt_draft";       // associations being set up
-const PROP_FINAL = "acbt_validated";   // associations used during runs
-const PROP_LOG = "acbt_log";           // last catches received
+const ACBT_VERSION = "1.4";
+const ACBT_ICON_BASE = "https://raw.githubusercontent.com/hey-Ed/AC-Tracker-Tool-Auto/main/tracker/icons/cf/bugs/";
+const ACBT_PROP_DRAFT = "acbt_draft";       // associations being set up
+const ACBT_PROP_FINAL = "acbt_validated";   // associations used during runs
+const ACBT_PROP_LOG = "acbt_log";           // last catches received
 
-const BUGS = [
+const ACBT_BUGS = [
   {"en": "Common butterfly", "ja": "モンシロチョウ", "icon": "Common_Butterfly_CF_Icon.png", "aliases": ["common", "common bfly", "common b.fly"]},
   {"en": "Yellow butterfly", "ja": "モンキチョウ", "icon": "Yellow_Butterfly_CF_Icon.png", "aliases": ["yellow", "yellow bfly"]},
   {"en": "Tiger butterfly", "ja": "アゲハチョウ", "icon": "Tiger_Butterfly_CF_Icon.png", "aliases": ["tiger", "tiger bfly"]},
@@ -87,7 +89,7 @@ const BUGS = [
 ];
 
 // ─── Matching (pure functions, no Google APIs) ───────────────────────────────
-function normalize_(text) {
+function acbt_normalize_(text) {
   const raw = String(text == null ? "" : text).trim();
   if (raw === ";_;") return raw;            // a classic nickname for the Flea
   return raw.normalize("NFKC").toLowerCase()
@@ -95,16 +97,16 @@ function normalize_(text) {
     .replace(/[\s\.\-_'’!?・。、,:;()]/g, "");
 }
 
-function buildIndex_() {
+function acbt_buildIndex_() {
   // normalized text -> [{en, level}]   level: "sure" (official/tracker name) or "check" (short name / nickname)
   const index = {};
   const add = (text, en, level) => {
-    const k = normalize_(text);
+    const k = acbt_normalize_(text);
     if (!k) return;
     (index[k] = index[k] || []);
     if (!index[k].some(x => x.en === en)) index[k].push({ en, level });
   };
-  BUGS.forEach(b => {
+  ACBT_BUGS.forEach(b => {
     add(b.en, b.en, "sure");
     add(b.ja, b.en, "sure");
     b.aliases.forEach(a => add(a, b.en, "check"));
@@ -112,7 +114,7 @@ function buildIndex_() {
   return index;
 }
 
-function levenshtein_(a, b) {
+function acbt_levenshtein_(a, b) {
   if (Math.abs(a.length - b.length) > 1) return 2;
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -123,15 +125,15 @@ function levenshtein_(a, b) {
 }
 
 /** What a piece of text next to a checkbox could be: [{en, level}] ("ambiguous" when several). */
-function matchText_(text, index) {
-  const k = normalize_(text);
+function acbt_matchText_(text, index) {
+  const k = acbt_normalize_(text);
   if (!k) return [];
   let found = index[k];
   if (!found && k.length >= 5) {
     // one typo allowed on longer names ("Scropion", "Atalas"...), never "sure"
     found = [];
     Object.keys(index).forEach(key => {
-      if (key.length >= 5 && levenshtein_(k, key) <= 1)
+      if (key.length >= 5 && acbt_levenshtein_(k, key) <= 1)
         index[key].forEach(x => { if (!found.some(f => f.en === x.en)) found.push({ en: x.en, level: "check" }); });
     });
   }
@@ -160,7 +162,7 @@ function matchText_(text, index) {
 }
 
 /** Text written next to the checkbox at (r, c): same row, a few cells to the right, else to the left. */
-function labelFor_(values, checks, r, c) {
+function acbt_labelFor_(values, checks, r, c) {
   const row = values[r] || [];
   // only real text counts: in-cell images (CellImage), numbers, dates and empty cells are skipped
   const isText = v => typeof v === "string" && v.trim() !== "" && !/^[\d\s.#]+$/.test(v);
@@ -180,17 +182,17 @@ function labelFor_(values, checks, r, c) {
  * values: 2D array of cell values; checks: 2D array of booleans (true = checkbox cell).
  * Returns { byBug: {en: [{r, c, text, level}]}, unknown: [{r, c, text}] }
  */
-function detect_(values, checks) {
-  const index = buildIndex_();
+function acbt_detect_(values, checks) {
+  const index = acbt_buildIndex_();
   const byBug = {}, unknown = [];
   // 1st pass: what each checkbox could be
   const cand = {};
   for (let r = 0; r < checks.length; r++)
     for (let c = 0; c < (checks[r] || []).length; c++)
-      if (checks[r][c]) { const text = labelFor_(values, checks, r, c); cand[r + "," + c] = { text, found: matchText_(text, index) }; }
+      if (checks[r][c]) { const text = acbt_labelFor_(values, checks, r, c); cand[r + "," + c] = { text, found: acbt_matchText_(text, index) }; }
   // 2nd pass: a name that fits several bugs ("Giant", "Walking") is settled by its neighbours,
   // when the box above/below (or left/right) is the bug just before/after it in the game
-  const order = {}; BUGS.forEach((b, i) => order[b.en] = i);
+  const order = {}; ACBT_BUGS.forEach((b, i) => order[b.en] = i);
   const sure1 = (r, c) => { const x = cand[r + "," + c]; return x && x.found.length === 1 ? order[x.found[0].en] : null; };
   const near = (r, c) => {
     const out = [sure1(r - 1, c), sure1(r + 1, c)];
@@ -224,7 +226,7 @@ function detect_(values, checks) {
 }
 
 /** Status of one bug in the setup list. */
-function statusOf_(cells) {
+function acbt_statusOf_(cells) {
   if (!cells || !cells.length) return "missing";
   if (cells.some(x => x.level === "ambiguous")) return "ambiguous";
   if (cells.every(x => x.level === "sure" || x.level === "manual")) return "sure";
@@ -232,25 +234,25 @@ function statusOf_(cells) {
 }
 
 /** Checkbox cells of a selection, in the chosen reading order. */
-function orderCells_(cells, byColumns) {
+function acbt_orderCells_(cells, byColumns) {
   return cells.slice().sort((a, b) => byColumns ? (a.c - b.c || a.r - b.r) : (a.r - b.r || a.c - b.c));
 }
 
 // ─── Menu ────────────────────────────────────────────────────────────────────
-function onOpen() {
+function acbt_menu_() {
   SpreadsheetApp.getUi().createMenu("AC Bug Tracker")
-    .addItem("Setup (link bugs to checkboxes)", "showSetup")
-    .addItem("Connection status", "showStatus")
+    .addItem("Setup (link bugs to checkboxes)", "acbt_showSetup")
+    .addItem("Connection status", "acbt_showStatus")
     .addToUi();
 }
 
-function showSetup() {
-  const html = HtmlService.createHtmlOutput(SIDEBAR_HTML).setTitle("AC Bug Tracker");
+function acbt_showSetup() {
+  const html = HtmlService.createHtmlOutput(ACBT_SIDEBAR_HTML).setTitle("AC Bug Tracker");
   SpreadsheetApp.getUi().showSidebar(html);
 }
 
-function showStatus() {
-  const s = getState();
+function acbt_showStatus() {
+  const s = acbt_getState();
   const last = s.log.length ? s.log[s.log.length - 1] : null;
   SpreadsheetApp.getUi().alert("AC Bug Tracker",
     (s.validated ? "Setup validated: " + s.validatedCount + "/64 bugs linked." : "Setup not validated yet: AC Bug Tracker will not check anything.") +
@@ -260,17 +262,17 @@ function showStatus() {
 }
 
 // ─── Storage ─────────────────────────────────────────────────────────────────
-function props_() { return PropertiesService.getDocumentProperties(); }
-function load_(key, fallback) { try { return JSON.parse(props_().getProperty(key)) || fallback; } catch (e) { return fallback; } }
-function save_(key, value) { props_().setProperty(key, JSON.stringify(value)); }
+function acbt_props_() { return PropertiesService.getDocumentProperties(); }
+function acbt_load_(key, fallback) { try { return JSON.parse(acbt_props_().getProperty(key)) || fallback; } catch (e) { return fallback; } }
+function acbt_save_(key, value) { acbt_props_().setProperty(key, JSON.stringify(value)); }
 
 // draft = { sheet: "Tab name", bugs: { en: [{a1, text, level}] } }
-function getState() {
-  const draft = load_(PROP_DRAFT, { sheet: "", bugs: {} });
-  const final = load_(PROP_FINAL, null);
-  const bugs = BUGS.map(b => {
+function acbt_getState() {
+  const draft = acbt_load_(ACBT_PROP_DRAFT, { sheet: "", bugs: {} });
+  const final = acbt_load_(ACBT_PROP_FINAL, null);
+  const bugs = ACBT_BUGS.map(b => {
     const cells = draft.bugs[b.en] || [];
-    return { en: b.en, ja: b.ja, icon: ICON_BASE + b.icon, cells: cells, status: statusOf_(cells) };
+    return { en: b.en, ja: b.ja, icon: ACBT_ICON_BASE + b.icon, cells: cells, status: acbt_statusOf_(cells) };
   });
   return {
     sheet: draft.sheet,
@@ -281,12 +283,12 @@ function getState() {
     orderMismatches: draft.orderMismatches || 0,
     validated: !!final,
     validatedCount: final ? Object.keys(final.bugs).length : 0,
-    log: load_(PROP_LOG, []),
+    log: acbt_load_(ACBT_PROP_LOG, []),
   };
 }
 
 // ─── Setup actions (called from the sidebar) ─────────────────────────────────
-function checkboxGrid_(sheet) {
+function acbt_checkboxGrid_(sheet) {
   const range = sheet.getDataRange();
   const values = range.getValues();
   const rules = range.getDataValidations();
@@ -295,39 +297,39 @@ function checkboxGrid_(sheet) {
   return { values, checks };
 }
 
-function a1_(sheet, r, c) { return sheet.getRange(r + 1, c + 1).getA1Notation(); }
+function acbt_a1_(sheet, r, c) { return sheet.getRange(r + 1, c + 1).getA1Notation(); }
 
-function sheetByName_(name) {
+function acbt_sheetByName_(name) {
   const sheet = name ? SpreadsheetApp.getActive().getSheetByName(name) : SpreadsheetApp.getActiveSheet();
   if (!sheet) throw new Error("Tab \"" + name + "\" not found.");
   return sheet;
 }
 
 /** Tabs of this file, with how many checkboxes each one has. */
-function activeTabName() { return SpreadsheetApp.getActiveSheet().getName(); }
+function acbt_activeTabName() { return SpreadsheetApp.getActiveSheet().getName(); }
 
-function listTabs() {
+function acbt_listTabs() {
   return SpreadsheetApp.getActive().getSheets().map(sh => {
     let n = 0;
-    try { checkboxGrid_(sh).checks.forEach(row => row.forEach(b => { if (b) n++; })); } catch (e) {}
+    try { acbt_checkboxGrid_(sh).checks.forEach(row => row.forEach(b => { if (b) n++; })); } catch (e) {}
     return { name: sh.getName(), checkboxes: n };
   });
 }
 
-function autoDetect(tabName) {
-  const sheet = sheetByName_(tabName);
-  const { values, checks } = checkboxGrid_(sheet);
-  const res = detect_(values, checks);
+function acbt_autoDetect(tabName) {
+  const sheet = acbt_sheetByName_(tabName);
+  const { values, checks } = acbt_checkboxGrid_(sheet);
+  const res = acbt_detect_(values, checks);
   const bugs = {};
   Object.keys(res.byBug).forEach(en => {
-    bugs[en] = res.byBug[en].map(x => ({ a1: a1_(sheet, x.r, x.c), text: x.text, level: x.level }));
+    bugs[en] = res.byBug[en].map(x => ({ a1: acbt_a1_(sheet, x.r, x.c), text: x.text, level: x.level }));
   });
-  const unknownList = res.unknown.slice(0, 15).map(x => ({ a1: a1_(sheet, x.r, x.c), text: String(x.text).slice(0, 40) }));
-  save_(PROP_DRAFT, { sheet: sheet.getName(), bugs: bugs, unknownCount: res.unknown.length, unknownList: unknownList });
-  return getState();
+  const unknownList = res.unknown.slice(0, 15).map(x => ({ a1: acbt_a1_(sheet, x.r, x.c), text: String(x.text).slice(0, 40) }));
+  acbt_save_(ACBT_PROP_DRAFT, { sheet: sheet.getName(), bugs: bugs, unknownCount: res.unknown.length, unknownList: unknownList });
+  return acbt_getState();
 }
 
-function selectedCheckboxes_() {
+function acbt_selectedCheckboxes_() {
   const sheet = SpreadsheetApp.getActiveSheet();
   const list = sheet.getActiveRangeList();
   const cells = [];
@@ -343,81 +345,81 @@ function selectedCheckboxes_() {
   return { sheet, cells };
 }
 
-function checkSameTab_(sheet) {
-  const draft = load_(PROP_DRAFT, { sheet: "" });
+function acbt_checkSameTab_(sheet) {
+  const draft = acbt_load_(ACBT_PROP_DRAFT, { sheet: "" });
   if (draft.sheet && draft.sheet !== sheet.getName() && Object.keys(draft.bugs || {}).length)
     throw new Error("Your selection is on tab \"" + sheet.getName() + "\", but the setup is on tab \"" + draft.sheet + "\". Go back to that tab, or click Start over.");
 }
 
-function startDraftOn_(sheet) {
-  const draft = load_(PROP_DRAFT, { sheet: "", bugs: {} });
+function acbt_startDraftOn_(sheet) {
+  const draft = acbt_load_(ACBT_PROP_DRAFT, { sheet: "", bugs: {} });
   if (draft.sheet !== sheet.getName()) return { sheet: sheet.getName(), bugs: {}, unknownCount: 0 };
   return draft;
 }
 
 /** Link the selected checkbox(es) to one bug (Ctrl+click to select several). */
-function assignSelection(en) {
-  const { sheet, cells } = selectedCheckboxes_();
+function acbt_assignSelection(en) {
+  const { sheet, cells } = acbt_selectedCheckboxes_();
   if (!cells.length) throw new Error("Select the checkbox cell(s) of this bug first.");
-  checkSameTab_(sheet);
-  const draft = startDraftOn_(sheet);
-  const taken = new Set(cells.map(x => a1_(sheet, x.r, x.c)));
+  acbt_checkSameTab_(sheet);
+  const draft = acbt_startDraftOn_(sheet);
+  const taken = new Set(cells.map(x => acbt_a1_(sheet, x.r, x.c)));
   // a checkbox belongs to one bug only
   Object.keys(draft.bugs).forEach(k => { draft.bugs[k] = draft.bugs[k].filter(x => !taken.has(x.a1)); });
-  draft.bugs[en] = cells.map(x => ({ a1: a1_(sheet, x.r, x.c), text: "", level: "manual" }));
-  save_(PROP_DRAFT, draft);
-  return getState();
+  draft.bugs[en] = cells.map(x => ({ a1: acbt_a1_(sheet, x.r, x.c), text: "", level: "manual" }));
+  acbt_save_(ACBT_PROP_DRAFT, draft);
+  return acbt_getState();
 }
 
 /** Link the 64 selected checkboxes to the 64 bugs, in the game's order.
  *  The text next to each box is checked against the expected bug: if it clearly names
  *  ANOTHER bug, that line is flagged so the runner notices that the order differs. */
-function assignInGameOrder(byColumns) {
-  const { sheet, cells } = selectedCheckboxes_();
-  if (cells.length !== BUGS.length)
+function acbt_assignInGameOrder(byColumns) {
+  const { sheet, cells } = acbt_selectedCheckboxes_();
+  if (cells.length !== ACBT_BUGS.length)
     throw new Error("Select exactly the 64 checkboxes (found " + cells.length + ").");
-  const { values, checks } = checkboxGrid_(sheet);
-  const index = buildIndex_();
-  const ordered = orderCells_(cells, byColumns);
+  const { values, checks } = acbt_checkboxGrid_(sheet);
+  const index = acbt_buildIndex_();
+  const ordered = acbt_orderCells_(cells, byColumns);
   const draft = { sheet: sheet.getName(), bugs: {}, unknownCount: 0 };
   let mismatches = 0;
-  BUGS.forEach((b, i) => {
+  ACBT_BUGS.forEach((b, i) => {
     const { r, c } = ordered[i];
-    const text = labelFor_(values, checks, r, c);
-    const found = matchText_(text, index);
+    const text = acbt_labelFor_(values, checks, r, c);
+    const found = acbt_matchText_(text, index);
     let level = "check";
     if (found.some(f => f.en === b.en)) level = found.length === 1 && found[0].level === "sure" ? "sure" : "check";
     else if (found.length) { level = "ambiguous"; mismatches++; }
-    draft.bugs[b.en] = [{ a1: a1_(sheet, r, c), text: text, level: level }];
+    draft.bugs[b.en] = [{ a1: acbt_a1_(sheet, r, c), text: text, level: level }];
   });
   draft.orderMismatches = mismatches;
-  save_(PROP_DRAFT, draft);
-  return getState();
+  acbt_save_(ACBT_PROP_DRAFT, draft);
+  return acbt_getState();
 }
 
-function confirmBug(en) {
-  const draft = load_(PROP_DRAFT, { sheet: "", bugs: {} });
+function acbt_confirmBug(en) {
+  const draft = acbt_load_(ACBT_PROP_DRAFT, { sheet: "", bugs: {} });
   (draft.bugs[en] || []).forEach(x => { if (x.level !== "ambiguous") x.level = "manual"; });
-  save_(PROP_DRAFT, draft);
-  return getState();
+  acbt_save_(ACBT_PROP_DRAFT, draft);
+  return acbt_getState();
 }
 
-function confirmAll() {
-  const draft = load_(PROP_DRAFT, { sheet: "", bugs: {} });
+function acbt_confirmAll() {
+  const draft = acbt_load_(ACBT_PROP_DRAFT, { sheet: "", bugs: {} });
   Object.keys(draft.bugs).forEach(en => draft.bugs[en].forEach(x => { if (x.level === "check") x.level = "manual"; }));
-  save_(PROP_DRAFT, draft);
-  return getState();
+  acbt_save_(ACBT_PROP_DRAFT, draft);
+  return acbt_getState();
 }
 
-function clearBug(en) {
-  const draft = load_(PROP_DRAFT, { sheet: "", bugs: {} });
+function acbt_clearBug(en) {
+  const draft = acbt_load_(ACBT_PROP_DRAFT, { sheet: "", bugs: {} });
   delete draft.bugs[en];
-  save_(PROP_DRAFT, draft);
-  return getState();
+  acbt_save_(ACBT_PROP_DRAFT, draft);
+  return acbt_getState();
 }
 
-function selectBug(en) {
-  const draft = load_(PROP_DRAFT, { sheet: "", bugs: {} });
+function acbt_selectBug(en) {
+  const draft = acbt_load_(ACBT_PROP_DRAFT, { sheet: "", bugs: {} });
   const cells = draft.bugs[en] || [];
   if (!cells.length) return;
   const sheet = SpreadsheetApp.getActive().getSheetByName(draft.sheet);
@@ -425,22 +427,22 @@ function selectBug(en) {
   sheet.getRangeList(cells.map(x => x.a1)).activate();
 }
 
-function selectCell(a1) {
-  const draft = load_(PROP_DRAFT, { sheet: "" });
-  const sheet = sheetByName_(draft.sheet);
+function acbt_selectCell(a1) {
+  const draft = acbt_load_(ACBT_PROP_DRAFT, { sheet: "" });
+  const sheet = acbt_sheetByName_(draft.sheet);
   sheet.activate();
   sheet.getRange(a1).activate();
 }
 
-function resetSetup() {
-  props_().deleteProperty(PROP_DRAFT);
-  props_().deleteProperty(PROP_FINAL);
-  return getState();
+function acbt_resetSetup() {
+  acbt_props_().deleteProperty(ACBT_PROP_DRAFT);
+  acbt_props_().deleteProperty(ACBT_PROP_FINAL);
+  return acbt_getState();
 }
 
 /** Final check, then the associations become active for runs. */
-function validateSetup() {
-  const s = getState();
+function acbt_validateSetup() {
+  const s = acbt_getState();
   const problems = s.bugs.filter(b => b.status !== "sure").map(b => b.en + " (" + b.status + ")");
   if (problems.length) throw new Error("Still to fix: " + problems.join(", "));
   const seen = {};
@@ -450,39 +452,62 @@ function validateSetup() {
   }
   const bugs = {};
   s.bugs.forEach(b => { bugs[b.en] = b.cells.map(x => x.a1); });
-  save_(PROP_FINAL, { sheet: s.sheet, bugs: bugs, when: new Date().toISOString() });
-  return getState();
+  acbt_save_(ACBT_PROP_FINAL, { sheet: s.sheet, bugs: bugs, when: new Date().toISOString() });
+  return acbt_getState();
 }
 
 // ─── Web app: called by AC Bug Tracker ───────────────────────────────────────
-function doGet(e) { return handle_((e && e.parameter) || {}); }
-function doPost(e) {
+function acbt_params_(e) {
   let p = (e && e.parameter) || {};
   try { if (e && e.postData && e.postData.contents) p = Object.assign({}, p, JSON.parse(e.postData.contents)); } catch (err) {}
-  return handle_(p);
+  return p;
 }
 
-function json_(obj) {
+// ─── Living alongside other scripts ──────────────────────────────────────────
+// Your sheet may already have scripts with their own onOpen / doGet / doPost.
+// Instead of replacing them, ours are added on top: theirs keep running first,
+// and only AC Bug Tracker's own requests (ping / name) are answered by this file.
+// (Keep this file BELOW the other script files in the editor list: that's the default for a new file.)
+(function (g) {
+  const prevOpen = typeof g.onOpen === "function" ? g.onOpen : null;
+  const prevGet = typeof g.doGet === "function" ? g.doGet : null;
+  const prevPost = typeof g.doPost === "function" ? g.doPost : null;
+  const ours = p => p && (p.ping !== undefined || p.name !== undefined || p.acbt !== undefined);
+  g.onOpen = function (e) {
+    if (prevOpen) { try { prevOpen(e); } catch (err) { console.error(err); } }
+    acbt_menu_();
+  };
+  g.doGet = function (e) {
+    const p = acbt_params_(e);
+    return (prevGet && !ours(p)) ? prevGet(e) : acbt_handle_(p);
+  };
+  g.doPost = function (e) {
+    const p = acbt_params_(e);
+    return (prevPost && !ours(p)) ? prevPost(e) : acbt_handle_(p);
+  };
+})(globalThis);
+
+function acbt_json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function handle_(p) {
-  const final = load_(PROP_FINAL, null);
+function acbt_handle_(p) {
+  const final = acbt_load_(ACBT_PROP_FINAL, null);
   if (p.ping) {
-    return json_({ ok: true, version: VERSION, spreadsheet: SpreadsheetApp.getActive().getName(),
+    return acbt_json_({ ok: true, version: ACBT_VERSION, spreadsheet: SpreadsheetApp.getActive().getName(),
                    validated: !!final, sheet: final ? final.sheet : "", linked: final ? Object.keys(final.bugs).length : 0 });
   }
   const name = String(p.name || "");
-  if (!final) return json_({ ok: false, reason: "setup_not_validated" });
+  if (!final) return acbt_json_({ ok: false, reason: "setup_not_validated" });
   const cells = final.bugs[name];
-  if (!cells) return json_({ ok: false, reason: "unknown_bug", name: name });
+  if (!cells) return acbt_json_({ ok: false, reason: "unknown_bug", name: name });
 
   const lock = LockService.getDocumentLock();
   lock.waitLock(10000);
   let result;
   try {
     const sheet = SpreadsheetApp.getActive().getSheetByName(final.sheet);
-    if (!sheet) return json_({ ok: false, reason: "sheet_not_found", sheet: final.sheet });
+    if (!sheet) return acbt_json_({ ok: false, reason: "sheet_not_found", sheet: final.sheet });
     const checked = [];
     cells.forEach(a1 => {
       const range = sheet.getRange(a1);
@@ -492,15 +517,15 @@ function handle_(p) {
   } finally {
     lock.releaseLock();
   }
-  const log = load_(PROP_LOG, []);
+  const log = acbt_load_(ACBT_PROP_LOG, []);
   log.push({ when: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "HH:mm:ss"),
              name: name, result: result.checked.length ? "checked " + result.checked.join(", ") : "already checked" });
-  save_(PROP_LOG, log.slice(-20));
-  return json_(result);
+  acbt_save_(ACBT_PROP_LOG, log.slice(-20));
+  return acbt_json_(result);
 }
 
 // ─── Setup sidebar ───────────────────────────────────────────────────────────
-const SIDEBAR_HTML = `<!DOCTYPE html>
+const ACBT_SIDEBAR_HTML = `<!DOCTYPE html>
 <html><head><base target="_top">
 <style>
   body { font: 13px Arial, sans-serif; margin: 0; color: #222; }
@@ -539,7 +564,7 @@ const SIDEBAR_HTML = `<!DOCTYPE html>
     <label><input type="radio" name="f" value="all"> All</label>
   </div>
   <div class="muted" id="counts" style="margin-top:4px"></div>
-  <button id="confirmAll">Confirm all orange</button>
+  <button id="acbt_confirmAll">Confirm all orange</button>
   <button id="validate" class="primary">Validate setup</button>
   <button id="reset">Start over</button>
 </div>
@@ -561,7 +586,7 @@ const SIDEBAR_HTML = `<!DOCTYPE html>
     state.bugs.forEach(function (b) { n[b.status]++; });
     $("counts").innerHTML = n.sure + " OK, " + n.check + " to check, " + n.ambiguous + " ambiguous, " + n.missing + " not linked";
     $("validate").disabled = n.sure !== state.bugs.length;
-    $("confirmAll").disabled = n.check === 0;
+    $("acbt_confirmAll").disabled = n.check === 0;
     var u = $("unknown");
     if (state.unknownCount > 0) {
       u.style.display = "block";
@@ -588,36 +613,36 @@ const SIDEBAR_HTML = `<!DOCTYPE html>
         '<span class="name">' + esc(b.en) + '</span> <span class="muted">' + esc(b.ja) + '</span>' +
         '<span class="badge ' + b.status + '">' + LABELS[b.status] + '</span>' +
         '<div class="cells">' + (cells || "no checkbox linked") + '</div>' +
-        (b.cells.length ? '<button data-a="selectBug" data-b="' + esc(b.en) + '">Show</button>' : '') +
-        '<button data-a="assignSelection" data-b="' + esc(b.en) + '">Link selected box(es)</button>' +
-        (b.status === "check" ? '<button data-a="confirmBug" data-b="' + esc(b.en) + '">Confirm</button>' : '') +
-        (b.cells.length ? '<button data-a="clearBug" data-b="' + esc(b.en) + '">Clear</button>' : '') +
+        (b.cells.length ? '<button data-a="acbt_selectBug" data-b="' + esc(b.en) + '">Show</button>' : '') +
+        '<button data-a="acbt_assignSelection" data-b="' + esc(b.en) + '">Link selected box(es)</button>' +
+        (b.status === "check" ? '<button data-a="acbt_confirmBug" data-b="' + esc(b.en) + '">Confirm</button>' : '') +
+        (b.cells.length ? '<button data-a="acbt_clearBug" data-b="' + esc(b.en) + '">Clear</button>' : '') +
         '</div></div>';
     });
     $("list").innerHTML = html || '<div class="bug muted">Nothing left to review.</div>';
   }
   document.addEventListener("click", function (e) {
     var t = e.target;
-    if (t.dataset && t.dataset.cell) { e.preventDefault(); google.script.run.withFailureHandler(showError).selectCell(t.dataset.cell); return; }
+    if (t.dataset && t.dataset.cell) { e.preventDefault(); google.script.run.withFailureHandler(showError).acbt_selectCell(t.dataset.cell); return; }
     if (t.tagName !== "BUTTON" || !t.dataset.a) return;
-    if (t.dataset.a === "selectBug") { google.script.run.withFailureHandler(showError).selectBug(t.dataset.b); return; }
+    if (t.dataset.a === "acbt_selectBug") { google.script.run.withFailureHandler(showError).acbt_selectBug(t.dataset.b); return; }
     call(t.dataset.a, t.dataset.b);
   });
-  $("detect").onclick = function () { call("autoDetect", $("tabs").value); };
+  $("detect").onclick = function () { call("acbt_autoDetect", $("tabs").value); };
   google.script.run.withSuccessHandler(function (tabs) {
     google.script.run.withSuccessHandler(function (active) {
       var pick = (state && state.sheet) || active;
       $("tabs").innerHTML = tabs.map(function (t) {
         return '<option value="' + esc(t.name) + '"' + (t.name === pick ? " selected" : "") + '>' + esc(t.name) + " (" + t.checkboxes + " checkboxes)</option>";
       }).join("");
-    }).activeTabName();
-  }).withFailureHandler(showError).listTabs();
-  $("orderCols").onclick = function () { call("assignInGameOrder", true); };
-  $("orderRows").onclick = function () { call("assignInGameOrder", false); };
-  $("confirmAll").onclick = function () { call("confirmAll"); };
-  $("validate").onclick = function () { call("validateSetup"); };
-  $("reset").onclick = function () { if (confirm("Delete all links and start over?")) call("resetSetup"); };
+    }).acbt_activeTabName();
+  }).withFailureHandler(showError).acbt_listTabs();
+  $("orderCols").onclick = function () { call("acbt_assignInGameOrder", true); };
+  $("orderRows").onclick = function () { call("acbt_assignInGameOrder", false); };
+  $("acbt_confirmAll").onclick = function () { call("acbt_confirmAll"); };
+  $("validate").onclick = function () { call("acbt_validateSetup"); };
+  $("reset").onclick = function () { if (confirm("Delete all links and start over?")) call("acbt_resetSetup"); };
   Array.prototype.forEach.call(document.querySelectorAll("input[name=f]"), function (r) { r.onchange = render; });
-  call("getState");
+  call("acbt_getState");
 </script>
 </body></html>`;

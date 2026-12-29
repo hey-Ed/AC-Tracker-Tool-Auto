@@ -7,7 +7,11 @@ It works with any sheet that uses real **checkboxes** (cells that are TRUE / FAL
 ## 1. Install the script in your sheet (once)
 
 1. Open your sheet, then **Extensions → Apps Script**.
-2. Delete what's in the editor, paste the whole content of [`Code.gs`](Code.gs), then click **Save**.
+2. In the **Files** list on the left, click **+ → Script** to add a new file, and name it `ACBugTracker`.
+   Select everything in this new file, delete it, paste the whole content of [`Code.gs`](Code.gs), then click **Save**.
+   > **Don't delete or edit the other files** if your sheet already has some (`Code.gs`, `Macros.gs`…): they run your sheet's own features.
+   > The AC Bug Tracker file is made to live next to them: all its names start with `acbt`, and it adds its menu without replacing your own.
+   > Keep it **at the bottom** of the Files list (where a new file goes by default).
 3. Click **Deploy → New deployment**.
    - Click the gear next to *Select type* and choose **Web app**.
    - *Execute as*: **Me**. *Who has access*: **Anyone**.
@@ -46,4 +50,4 @@ From now on, every catch checks the box in your sheet (about 1–2 seconds later
 - The script only **checks** boxes, never unchecks them. Reset your sheet as usual between runs.
 - A bug linked to two boxes (two lists in the same tab) checks both.
 - **AC Bug Tracker → Connection status** shows the last catches received, which helps if a box doesn't get checked.
-- If you edit `Code.gs` later, use **Deploy → Manage deployments → Edit → New version**, so the same URL keeps working.
+- If you update the `ACBugTracker` file later, use **Deploy → Manage deployments → Edit → New version**, so the same URL keeps working.
