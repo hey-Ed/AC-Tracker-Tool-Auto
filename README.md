@@ -1,5 +1,7 @@
 # AC Bug Tracker
 
+<p align="center"><img src="docs/header.jpg" alt="AC Bug Tracker during a City Folk Golden Net run" width="900"></p>
+
 **Automatic bug tracker for Animal Crossing: City Folk speedruns (Golden Net).**
 Catch a bug, and it gets checked on your tracker by itself. No more clicking during runs.
 
@@ -34,6 +36,8 @@ AC Bug Tracker watches your game through the **OBS Virtual Camera** and:
 2. takes a "fingerprint" of the text (only the dark text pixels: the background, lighting and your capture settings don't matter),
 3. compares it to the fingerprints of all 64 bug messages (image matching, no OCR: fast and reliable),
 4. checks the right box on the tracker.
+
+<p align="center"><img src="docs/demo.gif" alt="A bug is caught and checked automatically on the tracker" width="800"></p>
 
 Messages that are not catches (axe broke, bee sting, full pockets, cockroaches, golden net…) are recognised too, and ignored.
 
@@ -78,6 +82,8 @@ Both versions read your game from the **OBS Virtual Camera**.
 1. In OBS, make sure the scene that shows your game is active.
 2. In the **Controls** panel (bottom right), click **Start Virtual Camera**.
 
+<p align="center"><img src="docs/start-virtual-camera.png" alt="Start Virtual Camera button in OBS" width="360"></p>
+
 Tips:
 - The Virtual Camera sends what OBS shows (your whole layout). That's fine: the tool finds the bubble wherever it is.
 - If you prefer, you can make the Virtual Camera output only your game: click the gear next to **Start Virtual Camera** and choose a **Source** or a dedicated **Scene**.
@@ -96,7 +102,14 @@ Tips:
    - check that the preview shows your game,
    - catch a bug or talk to a villager: the bubble should get a **green frame**,
    - click **OK**.
+
+   <p align="center"><img src="docs/settings.png" alt="Settings window: the bubble is framed in green" width="420"></p>
+
+   *(Screenshot from the OBS version: the Classic version only shows the Camera part.)*
+
 4. The tracker opens on **City Folk — Bugs**. The badge at the bottom left says **Autocheck: connected**.
+
+   <p align="center"><img src="docs/classic-window.png" alt="Classic version: the tracker window" width="560"></p>
 
 That's it: play, and bugs get checked automatically.
 
@@ -129,6 +142,8 @@ The gear button and the status badge disappear when your mouse is not over the w
    - (optional) tick **Start AC Bug Tracker with Windows**,
    - note the **tracker file path** shown at the bottom,
    - click **OK**.
+
+   <p align="center"><img src="docs/settings.png" alt="Settings window of the OBS version" width="420"></p>
 4. The window closes. The tool now runs in the background: look for its icon next to the Windows clock (it may be hidden behind the **^** arrow).
 
 ### 2. Add the tracker to OBS
@@ -177,6 +192,8 @@ The tracker opens directly on **City Folk — Bugs** and checks boxes by itself.
 3. Before a run, reset the tracker: right-click the icon → **Reset tracker**.
 
 **Tray icon menu** (right-click the icon):
+
+<p align="center"><img src="docs/tray-menu.png" alt="Tray icon menu" width="260"></p>
 
 | Item | What it does |
 |---|---|
