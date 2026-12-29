@@ -13,7 +13,7 @@
  * in Setup, and ignores anything else.
  */
 
-const VERSION = "1.0";
+const VERSION = "1.1";
 const ICON_BASE = "https://raw.githubusercontent.com/hey-Ed/AC-Tracker-Tool-Auto/main/tracker/icons/cf/bugs/";
 const PROP_DRAFT = "acbt_draft";       // associations being set up
 const PROP_FINAL = "acbt_validated";   // associations used during runs
@@ -135,7 +135,28 @@ function matchText_(text, index) {
         index[key].forEach(x => { if (!found.some(f => f.en === x.en)) found.push({ en: x.en, level: "check" }); });
     });
   }
-  return found || [];
+  if (found && found.length) return found;
+  // "Giant2", "01 Moth", "Moth (night)", "Flea ;_;"... : look for a known name inside the text
+  const bare = k.replace(/^\d+|\d+$/g, "");
+  if (bare && bare !== k && index[bare]) return index[bare].map(x => ({ en: x.en, level: "check" }));
+  // latin text: whole words only ("Moth (night)" -> Moth, but not "papillon" -> Pill bug)
+  const words = String(text).normalize("NFKC").toLowerCase().split(/[^\p{L}\p{N};]+/u).filter(Boolean).map(w => w.replace(/^\d+|\d+$/g, "")).filter(Boolean);
+  let best = 0, hits = [];
+  const take = (key) => {
+    if (key.length < best) return;
+    if (key.length > best) { best = key.length; hits = []; }
+    index[key].forEach(x => { if (!hits.some(h => h.en === x.en)) hits.push({ en: x.en, level: "check" }); });
+  };
+  for (let i = 0; i < words.length; i++)
+    for (let j = i + 1; j <= Math.min(words.length, i + 3); j++) {
+      const key = words.slice(i, j).join("");
+      if (key.length >= 3 && index[key]) take(key);
+    }
+  // Japanese text: a known name of 3+ characters inside it ("01 モンシロチョウ")
+  if (!hits.length) Object.keys(index).forEach(key => {
+    if (!/^[a-z0-9;]+$/.test(key) && key.length >= 3 && k.indexOf(key) >= 0) take(key);
+  });
+  return hits;
 }
 
 /** Text written next to the checkbox at (r, c): same row, a few cells to the right, else to the left. */
@@ -232,6 +253,7 @@ function getState() {
     activeSheet: SpreadsheetApp.getActiveSheet().getName(),
     bugs: bugs,
     unknownCount: draft.unknownCount || 0,
+    unknownList: draft.unknownList || [],
     orderMismatches: draft.orderMismatches || 0,
     validated: !!final,
     validatedCount: final ? Object.keys(final.bugs).length : 0,
@@ -251,15 +273,33 @@ function checkboxGrid_(sheet) {
 
 function a1_(sheet, r, c) { return sheet.getRange(r + 1, c + 1).getA1Notation(); }
 
-function autoDetect() {
-  const sheet = SpreadsheetApp.getActiveSheet();
+function sheetByName_(name) {
+  const sheet = name ? SpreadsheetApp.getActive().getSheetByName(name) : SpreadsheetApp.getActiveSheet();
+  if (!sheet) throw new Error("Tab \"" + name + "\" not found.");
+  return sheet;
+}
+
+/** Tabs of this file, with how many checkboxes each one has. */
+function activeTabName() { return SpreadsheetApp.getActiveSheet().getName(); }
+
+function listTabs() {
+  return SpreadsheetApp.getActive().getSheets().map(sh => {
+    let n = 0;
+    try { checkboxGrid_(sh).checks.forEach(row => row.forEach(b => { if (b) n++; })); } catch (e) {}
+    return { name: sh.getName(), checkboxes: n };
+  });
+}
+
+function autoDetect(tabName) {
+  const sheet = sheetByName_(tabName);
   const { values, checks } = checkboxGrid_(sheet);
   const res = detect_(values, checks);
   const bugs = {};
   Object.keys(res.byBug).forEach(en => {
     bugs[en] = res.byBug[en].map(x => ({ a1: a1_(sheet, x.r, x.c), text: x.text, level: x.level }));
   });
-  save_(PROP_DRAFT, { sheet: sheet.getName(), bugs: bugs, unknownCount: res.unknown.length });
+  const unknownList = res.unknown.slice(0, 15).map(x => ({ a1: a1_(sheet, x.r, x.c), text: String(x.text).slice(0, 40) }));
+  save_(PROP_DRAFT, { sheet: sheet.getName(), bugs: bugs, unknownCount: res.unknown.length, unknownList: unknownList });
   return getState();
 }
 
@@ -279,6 +319,12 @@ function selectedCheckboxes_() {
   return { sheet, cells };
 }
 
+function checkSameTab_(sheet) {
+  const draft = load_(PROP_DRAFT, { sheet: "" });
+  if (draft.sheet && draft.sheet !== sheet.getName() && Object.keys(draft.bugs || {}).length)
+    throw new Error("Your selection is on tab \"" + sheet.getName() + "\", but the setup is on tab \"" + draft.sheet + "\". Go back to that tab, or click Start over.");
+}
+
 function startDraftOn_(sheet) {
   const draft = load_(PROP_DRAFT, { sheet: "", bugs: {} });
   if (draft.sheet !== sheet.getName()) return { sheet: sheet.getName(), bugs: {}, unknownCount: 0 };
@@ -289,6 +335,7 @@ function startDraftOn_(sheet) {
 function assignSelection(en) {
   const { sheet, cells } = selectedCheckboxes_();
   if (!cells.length) throw new Error("Select the checkbox cell(s) of this bug first.");
+  checkSameTab_(sheet);
   const draft = startDraftOn_(sheet);
   const taken = new Set(cells.map(x => a1_(sheet, x.r, x.c)));
   // a checkbox belongs to one bug only
@@ -352,6 +399,13 @@ function selectBug(en) {
   const sheet = SpreadsheetApp.getActive().getSheetByName(draft.sheet);
   sheet.activate();
   sheet.getRangeList(cells.map(x => x.a1)).activate();
+}
+
+function selectCell(a1) {
+  const draft = load_(PROP_DRAFT, { sheet: "" });
+  const sheet = sheetByName_(draft.sheet);
+  sheet.activate();
+  sheet.getRange(a1).activate();
 }
 
 function resetSetup() {
@@ -447,8 +501,10 @@ const SIDEBAR_HTML = `<!DOCTYPE html>
 <body>
 <div class="top">
   <h3>Link bugs to checkboxes</h3>
-  <div class="muted">Tab: <b id="tab"></b></div>
+  <div class="muted">Tab to set up:</div>
+  <select id="tabs" style="width:100%;margin:3px 0"></select>
   <button id="detect" class="primary">Auto-detect on this tab</button>
+  <div class="muted" id="setupOn" style="margin-top:4px"></div>
   <div class="muted" style="margin-top:6px">Or select the 64 checkboxes, then link them in game order:</div>
   <button id="orderCols">Column by column</button><button id="orderRows">Row by row</button>
   <div id="unknown" class="warn" style="display:none"></div>
@@ -476,7 +532,7 @@ const SIDEBAR_HTML = `<!DOCTYPE html>
   }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function render() {
-    $("tab").textContent = state.sheet || state.activeSheet;
+    $("setupOn").textContent = state.sheet ? "Current setup: tab \u201c" + state.sheet + "\u201d" : "";
     var n = { sure: 0, check: 0, ambiguous: 0, missing: 0 };
     state.bugs.forEach(function (b) { n[b.status]++; });
     $("counts").innerHTML = n.sure + " OK, " + n.check + " to check, " + n.ambiguous + " ambiguous, " + n.missing + " not linked";
@@ -485,7 +541,12 @@ const SIDEBAR_HTML = `<!DOCTYPE html>
     var u = $("unknown");
     if (state.unknownCount > 0) {
       u.style.display = "block";
-      u.textContent = state.unknownCount + " checkbox(es) on this tab don't look like City Folk bugs. Make sure this is your City Folk bug tab, then link anything left by hand.";
+      var list = state.unknownList.map(function (x) {
+        return '<a href="#" data-cell="' + esc(x.a1) + '">' + esc(x.a1) + '</a> ' + (x.text ? '"' + esc(x.text) + '"' : "<i>no text found</i>");
+      }).join("<br>");
+      u.innerHTML = state.unknownCount + " checkbox(es) not recognised on tab <b>" + esc(state.sheet) + "</b> (text read next to each box):<br>" + list +
+        (state.unknownCount > state.unknownList.length ? "<br>..." : "") +
+        "<br>Make sure this is your City Folk bug tab, then link anything left by hand.";
     } else u.style.display = "none";
     if (state.orderMismatches > 0) {
       u.style.display = "block";
@@ -512,11 +573,21 @@ const SIDEBAR_HTML = `<!DOCTYPE html>
     $("list").innerHTML = html || '<div class="bug muted">Nothing left to review.</div>';
   }
   document.addEventListener("click", function (e) {
-    var t = e.target; if (t.tagName !== "BUTTON" || !t.dataset.a) return;
+    var t = e.target;
+    if (t.dataset && t.dataset.cell) { e.preventDefault(); google.script.run.withFailureHandler(showError).selectCell(t.dataset.cell); return; }
+    if (t.tagName !== "BUTTON" || !t.dataset.a) return;
     if (t.dataset.a === "selectBug") { google.script.run.withFailureHandler(showError).selectBug(t.dataset.b); return; }
     call(t.dataset.a, t.dataset.b);
   });
-  $("detect").onclick = function () { call("autoDetect"); };
+  $("detect").onclick = function () { call("autoDetect", $("tabs").value); };
+  google.script.run.withSuccessHandler(function (tabs) {
+    google.script.run.withSuccessHandler(function (active) {
+      var pick = (state && state.sheet) || active;
+      $("tabs").innerHTML = tabs.map(function (t) {
+        return '<option value="' + esc(t.name) + '"' + (t.name === pick ? " selected" : "") + '>' + esc(t.name) + " (" + t.checkboxes + " checkboxes)</option>";
+      }).join("");
+    }).activeTabName();
+  }).withFailureHandler(showError).listTabs();
   $("orderCols").onclick = function () { call("assignInGameOrder", true); };
   $("orderRows").onclick = function () { call("assignInGameOrder", false); };
   $("confirmAll").onclick = function () { call("confirmAll"); };

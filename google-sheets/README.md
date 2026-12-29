@@ -19,8 +19,8 @@ It works with any sheet that uses real **checkboxes** (cells that are TRUE / FAL
 ## 2. Link each bug to its checkbox (once)
 
 1. Reload your sheet: a new **AC Bug Tracker** menu appears. Open **AC Bug Tracker → Setup**.
-2. Go to the tab you use for City Folk bugs, and click **Auto-detect on this tab**.
-   The script reads the name written next to each checkbox (English, Japanese, common short names and nicknames):
+2. Pick the tab you use for City Folk bugs in the list at the top of the panel, and click **Auto-detect on this tab**.
+   The script reads the name written next to each checkbox (English, Japanese, common short names and nicknames, even with a number or a note around it like `01 Moth` or `Flea ;_;`). Boxes it can't recognise are listed with the text it read: click a cell to jump to it.
 
    | Colour | Meaning | What to do |
    |---|---|---|
