@@ -8,6 +8,7 @@ version classique, ou source Navigateur OBS) les reçoit et coche la case.
 """
 
 import base64
+import os
 import json
 import logging
 import sys
@@ -27,6 +28,25 @@ if getattr(sys, "frozen", False):
     HOME = Path(sys.executable).parent
 else:
     RES = HOME = Path(__file__).parent
+
+
+def _unblock_downloaded_files(folder):
+    """Fichiers téléchargés depuis Internet : Windows leur ajoute une marque
+    ("Zone.Identifier") et .NET refuse alors de charger les DLL de la fenêtre
+    (erreur "Failed to resolve Python.Runtime.Loader.Initialize").
+    On retire cette marque avant de charger quoi que ce soit."""
+    if sys.platform != "win32":
+        return
+    for path in Path(folder).rglob("*"):
+        if path.suffix.lower() in (".dll", ".exe", ".pyd"):
+            try:
+                os.remove(str(path) + ":Zone.Identifier")
+            except OSError:
+                pass
+
+
+if getattr(sys, "frozen", False):
+    _unblock_downloaded_files(RES)
 
 SETTINGS = HOME / "settings.json"
 DEBUG_DIR = HOME / "debug"
