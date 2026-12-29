@@ -134,12 +134,39 @@ The gear button and the status badge disappear when your mouse is not over the w
 ### 2. Add the tracker to OBS
 
 1. In OBS, add a **Browser** source (name it e.g. *Bug Tracker*).
-2. Tick **Local file**, click **Browse** and select **`tracker\index.html`** inside the `AC Bug Tracker OBS` folder (the path shown in Settings).
-3. Set **Width** and **Height**, for example **800 × 1000**.
-4. **Background:** by default, OBS makes the background of every Browser source **transparent** (the line `body { background-color: rgba(0, 0, 0, 0); ... }` in the **Custom CSS** field, at the bottom of the source properties).
-   - To get the tracker's normal dark background, **empty the Custom CSS field**.
-   - To have the icons float directly over your layout, leave it as it is.
-5. Click **OK**, then crop the source (hold **Alt** while dragging the edges) to keep the counter and the grid.
+2. Point it to the tracker file, **`tracker\index.html`** inside the `AC Bug Tracker OBS` folder (the exact path is shown in Settings). Either:
+   - tick **Local file** and click **Browse** to select it, or
+   - leave **Local file** unticked and paste the full path in the **URL** field.
+3. Use these **recommended settings** for a clean display:
+
+   | Setting | Value |
+   |---|---|
+   | Width | **1080** |
+   | Height | **1920** |
+   | Control audio via OBS | unticked |
+   | Use custom frame rate | unticked |
+   | **Custom CSS** | **empty** (delete everything in it) |
+   | Shutdown source when not visible | unticked |
+   | Refresh browser when scene becomes active | unticked |
+
+   > About **Custom CSS**: by default, OBS fills it with `body { background-color: rgba(0, 0, 0, 0); ... }`, which makes the tracker background **transparent**. Emptying it gives the tracker its normal dark background. If you'd rather have the icons float directly over your layout, keep it.
+
+4. Click **OK**.
+5. Right-click the source → **Filters** → under **Effect Filters**, click **+** → **Crop/Pad**, and use these values to keep only the counter and the grid:
+
+   | Crop/Pad | Value |
+   |---|---|
+   | Relative | ticked |
+   | Left | **198** |
+   | Top | **183** |
+   | Right | **197** |
+   | Bottom | **958** |
+
+6. Resize and place the source in your scene as you like.
+
+Result:
+
+<p align="center"><img src="docs/obs-tracker-result.png" alt="Tracker in OBS with the recommended settings" width="290"></p>
 
 The tracker opens directly on **City Folk — Bugs** and checks boxes by itself.
 
