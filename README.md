@@ -214,6 +214,9 @@ To click a box by hand in OBS: right-click the Browser source → **Interact**.
 
 Already using your own checklist in Google Sheets? AC Bug Tracker can check its boxes too, at the same time as the tracker. Works with both versions.
 
+> [!TIP]
+> **Want to keep only your sheet?** Use the **OBS version** and simply skip [Add the tracker to OBS](#2-add-the-tracker-to-obs): the tool runs in the background (icon next to the clock) and checks your sheet, without any tracker on screen or in OBS. Reset your sheet as usual between runs.
+
 - **Any layout, any language:** English, Japanese, short names and nicknames ("Red guy", "Long Loc.", "Flea ;_;"…), names in any order, icons next to the names, several lists on one tab.
 - **Safe:** nothing is checked until you have reviewed and validated the link between each bug and its checkbox. The tool only ever **checks** boxes, never unchecks them.
 - **Your sheet stays yours:** a small script is added to your sheet, next to any script it already has, without changing them.
