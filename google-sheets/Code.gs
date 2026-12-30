@@ -6,16 +6,21 @@
  * Install (once):
  *   1. In your sheet: Extensions > Apps Script. Add a new script file (+ > Script), name it
  *      "ACBugTracker", replace its content with this whole file, save. Don't touch the other files:
- *      everything here is prefixed "acbt" and adds its menu without replacing your own scripts.
- *   2. Deploy > New deployment > type "Web app" > Execute as: Me, Who has access: Anyone > Deploy.
- *      Authorise, then copy the Web app URL into AC Bug Tracker's Settings.
- *   3. Reload your sheet, then use the "AC Bug Tracker" menu > Setup to link each bug to its checkbox.
+ *      everything here is prefixed "acbt" and doesn't replace anything of your own scripts.
+ *   2. At the top of the editor, pick "acbtInstall" in the function list, click Run and authorise.
+ *      This adds the "AC Bug Tracker" menu to your sheet.
+ *   3. Deploy > New deployment > type "Web app" > Execute as: Me, Who has access: Anyone > Deploy.
+ *      Copy the Web app URL into AC Bug Tracker's Settings.
+ *   4. Reload your sheet, then use the "AC Bug Tracker" menu > Setup to link each bug to its checkbox.
+ *
+ * (If your sheet's other scripts already have their own doGet / doPost web app, this file can't
+ * share it: put AC Bug Tracker in a copy of the sheet without that web app.)
  *
  * Safety: this script only ever CHECKS boxes (never unchecks), only the ones you validated
  * in Setup, and ignores anything else.
  */
 
-const ACBT_VERSION = "1.4";
+const ACBT_VERSION = "1.5";
 const ACBT_ICON_BASE = "https://raw.githubusercontent.com/hey-Ed/AC-Tracker-Tool-Auto/main/tracker/icons/cf/bugs/";
 const ACBT_PROP_DRAFT = "acbt_draft";       // associations being set up
 const ACBT_PROP_FINAL = "acbt_validated";   // associations used during runs
@@ -463,29 +468,26 @@ function acbt_params_(e) {
   return p;
 }
 
-// ─── Living alongside other scripts ──────────────────────────────────────────
-// Your sheet may already have scripts with their own onOpen / doGet / doPost.
-// Instead of replacing them, ours are added on top: theirs keep running first,
-// and only AC Bug Tracker's own requests (ping / name) are answered by this file.
-// (Keep this file BELOW the other script files in the editor list: that's the default for a new file.)
-(function (g) {
-  const prevOpen = typeof g.onOpen === "function" ? g.onOpen : null;
-  const prevGet = typeof g.doGet === "function" ? g.doGet : null;
-  const prevPost = typeof g.doPost === "function" ? g.doPost : null;
-  const ours = p => p && (p.ping !== undefined || p.name !== undefined || p.acbt !== undefined);
-  g.onOpen = function (e) {
-    if (prevOpen) { try { prevOpen(e); } catch (err) { console.error(err); } }
-    acbt_menu_();
-  };
-  g.doGet = function (e) {
-    const p = acbt_params_(e);
-    return (prevGet && !ours(p)) ? prevGet(e) : acbt_handle_(p);
-  };
-  g.doPost = function (e) {
-    const p = acbt_params_(e);
-    return (prevPost && !ours(p)) ? prevPost(e) : acbt_handle_(p);
-  };
-})(globalThis);
+// ─── Entry points ────────────────────────────────────────────────────────────
+// Google only recognises these special functions when they are written out plainly.
+// The web app (doGet / doPost) answers AC Bug Tracker's requests.
+function doGet(e) { return acbt_handle_(acbt_params_(e)); }
+function doPost(e) { return acbt_handle_(acbt_params_(e)); }
+
+// The "AC Bug Tracker" menu comes from an "on open" trigger created by acbtInstall (run it once
+// from the editor). Unlike a function named onOpen, this trigger adds our menu without ever
+// replacing a menu your sheet's other scripts already create.
+function acbtInstall() {
+  const ss = SpreadsheetApp.getActive();
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === "acbt_onOpen")
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("acbt_onOpen").forSpreadsheet(ss).onOpen().create();
+  try { acbt_menu_(); } catch (err) { /* menu shows up next time the sheet is opened */ }
+  console.log("AC Bug Tracker installed. Reload your sheet: the \"AC Bug Tracker\" menu appears next to Help.");
+}
+
+function acbt_onOpen(e) { acbt_menu_(); }
 
 function acbt_json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);

@@ -223,7 +223,7 @@ Already using your own checklist in Google Sheets? AC Bug Tracker can check its 
 
 Setup takes about 5 minutes, once:
 
-1. **Add the script to your sheet:** **Extensions → Apps Script → + → Script**, paste [`google-sheets/Code.gs`](google-sheets/Code.gs), save. Don't touch the other files if there are some.
+1. **Add the script to your sheet:** **Extensions → Apps Script → + → Script**, paste [`google-sheets/Code.gs`](google-sheets/Code.gs), save. Don't touch the other files if there are some. Then run **`acbtInstall`** once to add the menu.
 2. **Deploy it as a Web app** (*Execute as: Me*, *Who has access: Anyone*) and copy its address (it ends with `/exec`).
 3. **Link the bugs:** reload your sheet, open the new **AC Bug Tracker → Setup** menu, pick your City Folk bug tab, click **Auto-detect**, check what's orange, then **Validate setup**.
 4. **Connect the tool:** in AC Bug Tracker's **Settings**, paste the address in **Google Sheet**, click **Test**, then **OK**.
