@@ -212,10 +212,13 @@ To click a box by hand in OBS: right-click the Browser source → **Interact**.
 
 ## Optional: check your own Google Sheet
 
-Already using your own checklist in Google Sheets? AC Bug Tracker can check its boxes too, at the same time as the tracker. Works with both versions.
+> [!NOTE]
+> **Full step-by-step guide, with screenshots: [google-sheets/README.md](google-sheets/README.md).**
+
+Already using your own checklist in Google Sheets? AC Bug Tracker can check its boxes for you, so you can keep the tool you're used to.
 
 > [!TIP]
-> **Want to keep only your sheet?** Use the **OBS version** and simply skip [Add the tracker to OBS](#2-add-the-tracker-to-obs): the tool runs in the background (icon next to the clock) and checks your sheet, without any tracker on screen or in OBS. Reset your sheet as usual between runs.
+> **With this option, the OBS version is strongly recommended.** Your sheet already plays the tracker's role, so showing the tracker included with the app would just duplicate it. Use the **OBS version** and simply skip [Add the tracker to OBS](#2-add-the-tracker-to-obs): the tool runs in the background (icon next to the clock) and checks your sheet. Capture your sheet on stream exactly like you did before.
 
 - **Any layout, any language:** English, Japanese, short names and nicknames ("Red guy", "Long Loc.", "Flea ;_;"…), names in any order, icons next to the names, several lists on one tab.
 - **Safe:** nothing is checked until you have reviewed and validated the link between each bug and its checkbox. The tool only ever **checks** boxes, never unchecks them.
@@ -228,10 +231,9 @@ Setup takes about 5 minutes, once:
 3. **Link the bugs:** reload your sheet, open the new **AC Bug Tracker → Setup** menu, pick your City Folk bug tab, click **Auto-detect**, check what's orange, then **Validate setup**.
 4. **Connect the tool:** in AC Bug Tracker's **Settings**, paste the address in **Google Sheet**, click **Test**, then **OK**.
 
-**Full step-by-step guide: [google-sheets/README.md](google-sheets/README.md).**
+Once connected, every catch checks the box in your sheet about 1–2 seconds later. Reset your sheet as usual between runs.
 
-Once connected, every catch checks the box in your sheet about 1–2 seconds later. Clicking a bug **by hand** in the tracker checks it in your sheet too: handy to test your setup without playing, or to fix a missed bug during a run.
-
+> [!WARNING]
 > Keep the Web app address private: anyone who has it could check boxes in your sheet (and nothing else).
 
 ---
