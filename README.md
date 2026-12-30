@@ -101,7 +101,7 @@ Tips:
 3. The tracker window opens, with the **Settings** window on top:
    - select **OBS Virtual Camera** in the list (selected by default),
    - check that the preview shows your game,
-   - catch a bug or talk to a villager: the bubble should get a **green frame**,
+   - catch a bug: its yellow capture bubble should get a **green frame** (villager bubbles are white and aren't detected — that's normal),
    - click **OK**.
 
    <p align="center"><img src="docs/settings.png" alt="Settings window: the bubble is framed in green" width="420"></p>
