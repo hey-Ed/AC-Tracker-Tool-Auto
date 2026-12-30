@@ -14,6 +14,8 @@ import logging
 import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import cv2
@@ -84,6 +86,50 @@ def load_settings():
 
 def save_settings(data):
     SETTINGS.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def sheet_call(url, params, timeout=20):
+    """Appel du script Google Sheets (Web app). Renvoie sa réponse JSON, ou une erreur."""
+    try:
+        full = url + ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
+        req = urllib.request.Request(full, headers={"User-Agent": "AC-Bug-Tracker"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read().decode("utf-8", "replace")
+        try:
+            return json.loads(body)
+        except ValueError:
+            # Page HTML au lieu de JSON : déploiement non public ou adresse incorrecte
+            return {"ok": False, "reason": "not_a_web_app"}
+    except Exception as e:
+        return {"ok": False, "reason": "network", "detail": str(e)[:200]}
+
+
+def send_to_sheet(url, name):
+    for attempt in range(2):
+        res = sheet_call(url, {"name": name})
+        log.info("Google Sheet : %s -> %s", name, res)
+        if res.get("ok") or res.get("reason") in ("setup_not_validated", "unknown_bug", "not_a_web_app"):
+            return
+        time.sleep(2)
+
+
+_sheet_threads = set()
+
+
+def start_sheet_send(url, name):
+    """Envoie la prise à la feuille en arrière-plan (sans bloquer la reconnaissance)."""
+    t = threading.Thread(target=send_to_sheet, args=(url, name), daemon=True)
+    _sheet_threads.add(t)
+    t.start()
+
+
+def wait_sheet_sends(timeout=20):
+    """À la fermeture : laisse finir les envois en cours (sinon la dernière prise serait perdue)."""
+    end = time.time() + timeout
+    for t in list(_sheet_threads):
+        t.join(max(0, end - time.time()))
+        if t.is_alive():
+            log.warning("Google Sheet : envoi encore en cours à la fermeture")
 
 
 def list_cameras():
@@ -200,11 +246,23 @@ class Api:
         self._mode = mode          # "classic" (fenêtre du tracker) ou "obs" (arrière-plan)
         self._window = None        # fenêtre Paramètres
         self._pipeline = Pipeline(on_catch=self._on_catch)
-        self._ws = Broadcaster()  # un tracker ouvert dans OBS reçoit aussi les prises
+        self._ws = Broadcaster(on_message=self._on_tracker_message)  # un tracker ouvert dans OBS reçoit aussi les prises
+
+    def _on_tracker_message(self, msg):
+        """Case cochée à la main dans le tracker : on la reporte aussi sur la Google Sheet."""
+        if msg.get("type") != "manual_check" or not isinstance(msg.get("name"), str):
+            return
+        url = load_settings().get("sheet_url")
+        if url:
+            log.info("Coche manuelle : %s", msg["name"])
+            start_sheet_send(url, msg["name"][:60])
 
     def _on_catch(self, name, score):
         log.info("PRISE : %s (%.2f)", name, score)
         self._ws.send({"type": "creature_caught", "name": name, "game": "cf", "category": "bugs"})
+        url = load_settings().get("sheet_url")
+        if url:
+            start_sheet_send(url, name)
 
     def list_cameras(self):
         return [{"index": i, "name": n} for i, n in enumerate(list_cameras())]
@@ -221,8 +279,31 @@ class Api:
         return self._pipeline.preview()
 
     def save_camera(self, index, name):
-        save_settings({"camera_index": int(index), "camera_name": name})
+        s = load_settings()
+        s.update({"camera_index": int(index), "camera_name": name})
+        save_settings(s)
         return self.start()
+
+    # ── Google Sheet (facultatif) ──
+    def get_sheet_url(self):
+        return load_settings().get("sheet_url", "")
+
+    def set_sheet_url(self, url):
+        url = (url or "").strip()
+        s = load_settings()
+        if url:
+            s["sheet_url"] = url
+        else:
+            s.pop("sheet_url", None)
+        save_settings(s)
+        return url
+
+    def test_sheet(self, url):
+        """Demande au script de la feuille s'il est joignable et configuré."""
+        url = (url or "").strip()
+        if not url.startswith("https://script.google.com/"):
+            return {"ok": False, "reason": "bad_url"}
+        return sheet_call(url, {"ping": "1"})
 
     def start(self):
         """Démarre la reconnaissance avec la caméra enregistrée."""

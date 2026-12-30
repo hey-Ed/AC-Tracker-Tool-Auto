@@ -6,6 +6,7 @@ tourne en arrière-plan ; le bouton roue dentée ouvre les Paramètres (caméra)
 Pour l'afficher sur un stream : capture de fenêtre dans OBS, puis rognage.
 """
 
+import core
 from core import HOME, RES, TRACKER_DIR, Api, already_running, load_settings, log
 
 
@@ -20,7 +21,7 @@ def main():
     tracker = webview.create_window("AC Bug Tracker", str(TRACKER_DIR / "index.html"),
                                     js_api=api, width=820, height=1000, min_size=(500, 600))
     settings = webview.create_window("AC Bug Tracker - Settings", str(RES / "ui" / "settings.html"),
-                                     js_api=api, width=560, height=540, resizable=True,
+                                     js_api=api, width=560, height=700, resizable=True,
                                      hidden=not first_run, on_top=True)
     api._window = settings
     state = {"quitting": False}
@@ -52,6 +53,7 @@ def main():
     # private_mode=False : la progression du tracker (localStorage) est conservée entre les lancements
     webview.start(on_started, private_mode=False, storage_path=str(storage))
     api._pipeline.close()
+    core.wait_sheet_sends()
 
 
 if __name__ == "__main__":

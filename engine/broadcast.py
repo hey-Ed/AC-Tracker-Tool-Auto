@@ -5,8 +5,9 @@ import threading
 
 
 class Broadcaster:
-    def __init__(self, port=8765):
+    def __init__(self, port=8765, on_message=None):
         self.clients = set()
+        self.on_message = on_message  # messages envoyés par un tracker (ex. case cochée à la main)
         self.loop = None
         try:
             import websockets  # noqa: F401
@@ -22,7 +23,14 @@ class Broadcaster:
             self.clients.add(ws)
             pass  # f"[WS] tracker connecté ({len(self.clients)})"
             try:
-                await ws.wait_closed()
+                async for raw in ws:
+                    if self.on_message and len(raw) < 1000:
+                        try:
+                            self.on_message(json.loads(raw))
+                        except Exception:
+                            pass
+            except Exception:
+                pass
             finally:
                 self.clients.discard(ws)
 

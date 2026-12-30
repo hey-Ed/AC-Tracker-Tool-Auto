@@ -56,9 +56,26 @@
         try { btn.click(); } finally { window.confirm = realConfirm; }
     }
 
+    // Case cochée à la main (vrai clic de souris) : on prévient AC Bug Tracker, qui la reporte
+    // sur la Google Sheet si elle est configurée. Les décochages ne sont jamais reportés.
+    let socket = null;
+    document.addEventListener("click", (ev) => {
+        if (!ev.isTrusted) return;                       // clics simulés par l'autocheck : déjà envoyés
+        const cell = ev.target.closest && ev.target.closest(".cell");
+        const label = cell && cell.querySelector(".name");
+        if (!label) return;
+        // On regarde l'état AVANT le clic (on est en phase de capture, le tracker n'a pas encore basculé
+        // la case). Le regarder après ne marche pas pour le dernier insecte : l'animation de fin
+        // retire alors la couleur de toutes les cases pendant quelques secondes.
+        if (cell.classList.contains("caught-bugs")) return;   // case déjà cochée : ce clic la décoche
+        if (socket && socket.readyState === 1)
+            socket.send(JSON.stringify({ type: "manual_check", name: label.textContent.trim() }));
+    }, true);
+
     function connect() {
         let ws;
         try { ws = new WebSocket(WS_URL); } catch (e) { setTimeout(connect, 3000); return; }
+        socket = ws;
         ws.onopen    = () => window.acSetBadge("Autocheck: connected", "ok");
         ws.onmessage = (ev) => {
             try {
